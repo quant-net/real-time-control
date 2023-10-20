@@ -1,6 +1,5 @@
 from artiq.experiment import *
 from control import Controller
-from time import sleep
 
 
 class ResetDevices(EnvExperiment):
@@ -18,7 +17,7 @@ class ResetDevices(EnvExperiment):
             'spimaster': self.spi_devices,
         }
 
-        Controller.setattr_device(self, 'core')
+        self.setattr_device('core')
         self._setattr_all_devices()
         self.setattr_argument(
             'option', NumberValue(precision=0, step=1, default=1))
@@ -45,13 +44,12 @@ class ResetDevices(EnvExperiment):
                 *cache_mapping.get('ttlin')]
 
     def _setattr_all_devices(self):
-        for k, v in self.get_device_db().items():
-            args = v.get('arguments')
-            if args and 'channel' in args:
-                Controller.setattr_device(self, k)
-                device_class = v.get('class')
+        for device_name, device_attrs in self.get_device_db().items():
+            status = Controller.setattr_device(self, device_name)
+            if status is True:
+                device_class = device_attrs.get('class')
                 self.device_by_class.setdefault(
-                    device_class, []).append(k)
+                    device_class, []).append(device_name)
 
     @kernel
     def reset_ttl(self):

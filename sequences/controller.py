@@ -1,7 +1,4 @@
-import logging
-
 from artiq.language import *
-from time import sleep
 
 
 class Controller(HasEnvironment):
@@ -13,14 +10,17 @@ class Controller(HasEnvironment):
 
     def is_valid_device(self, name):
         for device_name, device_attrs in self.get_device_db().items():
-            if (name == device_name
-                    and device_attrs.get('type') == 'local'):
+            if name != device_name:
+                continue
+            args = device_attrs.get('arguments')
+            if args and 'channel' in args:
                 return True
         return False
 
     def setattr_device(self, name, *kwargs):
         if Controller(self, 'controller').is_valid_device(name):
             self.setattr_device(name)
+            return True
         else:
             return False
 
