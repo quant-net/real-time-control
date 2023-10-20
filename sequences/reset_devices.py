@@ -9,12 +9,14 @@ class ResetDevices(EnvExperiment):
         self.ttl_input_only_devices = []
         self.ttl_output_only_devices = []
         self.spi_devices = []
+        self.zotino_devices = []
 
         self.cache_mapping = {
             'ttlinout': self.ttl_bidir_devices,
             'ttlout': self.ttl_output_only_devices,
             'ttlin': self.ttl_input_only_devices,
             'spimaster': self.spi_devices,
+            'zotino': self.zotino_devices,
         }
 
         self.setattr_device('core')
@@ -35,10 +37,12 @@ class ResetDevices(EnvExperiment):
 
     def _set_up_run_devices(self):
         if self.option == 0:
-            self.devices = self.cache_mapping.get('spimaster')
+            self.devices = self.cache_mapping.get('zotino')
         elif self.option == 1:
-            self.devices = self.cache_mapping.get('ttlinout')
+            self.devices = self.cache_mapping.get('spimaster')
         elif self.option == 2:
+            self.devices = self.cache_mapping.get('ttlinout')
+        elif self.option == 3:
             self.devices = [
                 *cache_mapping.get('ttlout'),
                 *cache_mapping.get('ttlin')]

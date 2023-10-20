@@ -13,7 +13,9 @@ class Controller(HasEnvironment):
             if name != device_name:
                 continue
             args = device_attrs.get('arguments')
-            if args and 'channel' in args:
+            device_class = device_attrs.get('class')
+            if ((args and 'channel' in args)
+                    or (device_class == 'Zotino')):
                 return True
         return False
 
