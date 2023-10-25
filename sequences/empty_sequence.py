@@ -7,11 +7,12 @@ class EmptySequence(EnvExperiment):
         self.setattr_argument(
             'idle_duration', NumberValue(precision=2, step=1, default=1))
         self.setattr_argument(
-            'idle_duration_units', StringValue())
+            'idle_duration_units', StringValue(default='ms'))
 
     def prepare(self):
         self.sleep_duration_str = (
-            self.idle_duration * eval(self.idle_duration_units))
+            self.idle_duration
+            * eval(self.idle_duration_units))
 
     @kernel
     def run(self):
