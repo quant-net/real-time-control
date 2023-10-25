@@ -10,7 +10,8 @@ class EmptySequence(EnvExperiment):
             'idle_duration_units', StringValue())
 
     def prepare(self):
-        self.sleep_duration_str = self.idle_duration * self.idle_duration_units
+        self.sleep_duration_str = (
+            self.idle_duration * eval(self.idle_duration_units))
 
     @kernel
     def run(self):
