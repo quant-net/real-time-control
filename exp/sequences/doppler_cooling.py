@@ -12,6 +12,9 @@ class DopplerCooling(HasEnvironment):
             for dds_attr in self.dc.dds_attrs:
                 self.setattr_argument(
                     f'{d}_{dds_attr}', NumberValue(ndecimals=2, default=1))
+                self.setattr_argument(
+                    f'{__class__.__name__}_{d}_{dds_attr}',
+                    NumberValue(ndecimals=2, default=self.dc.unset_attr))
 
         self.setattr_argument(
             f'doppler_cooling_time',
@@ -23,21 +26,26 @@ class DopplerCooling(HasEnvironment):
     def prepare(self, **kwargs):
         # Test only
         if kwargs.get('test') is True:
-            self.dds_397 = 'urukul1_ch0'
-            self.dds_866 = 'urukul1_ch1'
+            self.dds_397 = 'urukul0_ch0'
+            self.dds_866 = 'urukul0_ch1'
 
         self.attrs = []
         self.active_devices = []
         for device_name in self.devices:
             attrs = []
-            local_device_ref = f'self.{device_name}'
-            physical_device = eval(local_device_ref)
-
+            global_device_ref = f'self.{device_name}'
+            local_device_ref = f'self.{__class__.__name__}_{device_name}'
+            physical_device = eval(global_device_ref)
             self.dc.setattr_device(physical_device)
             ref = self.dc.get_device_reference(physical_device)
             self.active_devices.append(ref)
+
             for attr in self.dc.dds_attrs:
-                attrs.append(eval(f'{local_device_ref}_{attr}'))
+                local_attr_value = eval(f'{local_device_ref}_{attr}')
+                if local_attr_value == self.dc.unset_attr:
+                    attrs.append(eval(f'{global_device_ref}_{attr}'))
+                else:
+                    attrs.append(local_attr_value)
             self.attrs.append(attrs)
 
         self.durations = [
@@ -51,6 +59,8 @@ class DopplerCooling(HasEnvironment):
             ref = self.dc.init_DDS(
                 self.doppler_cooling_active_devices[idx],
                 self.doppler_cooling_attrs[idx])
+
+        self.core.break_realtime()
 
         with parallel:
              for idx in range(len(self.doppler_cooling_active_devices)):

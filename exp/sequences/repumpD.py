@@ -12,6 +12,10 @@ class RepumpD(HasEnvironment):
             for dds_attr in self.dc.dds_attrs:
                 self.setattr_argument(
                     f'{d}_{dds_attr}', NumberValue(ndecimals=2, default=1))
+                self.setattr_argument(
+                    f'{__class__.__name__}_{d}_{dds_attr}',
+                    NumberValue(ndecimals=2, default=self.dc.unset_attr))
+
         self.setattr_argument(
             f'repump_d_time',
             NumberValue(ndecimals=2, default=1, unit='us'))
@@ -19,21 +23,27 @@ class RepumpD(HasEnvironment):
     def prepare(self, **kwargs):
         # Test only
         if kwargs.get('test') is True:
-            self.dds_854 = 'urukul1_ch1'
-            self.dds_866 = 'urukul1_ch2'
+            self.dds_854 = 'urukul0_ch1'
+            self.dds_866 = 'urukul0_ch2'
 
         self.attrs = []
         self.active_devices = []
 
-        for device_ref_str, d_name in zip(
-                self.devices, (self.dds_854, self.dds_866)):
+        for device_name in self.devices:
             attrs = []
-            self.dc.setattr_device(d_name)
-            ref = self.dc.get_device_reference(d_name)
+            global_device_ref = f'self.{device_name}'
+            local_device_ref = f'self.{__class__.__name__}_{device_name}'
+            physical_device = eval(global_device_ref)
+            self.dc.setattr_device(physical_device)
+            ref = self.dc.get_device_reference(physical_device)
             self.active_devices.append(ref)
 
             for attr in self.dc.dds_attrs:
-                attrs.append(eval(f'self.{device_ref_str}_{attr}'))
+                local_attr_value = eval(f'{local_device_ref}_{attr}')
+                if local_attr_value == self.dc.unset_attr:
+                    attrs.append(eval(f'{global_device_ref}_{attr}'))
+                else:
+                    attrs.append(local_attr_value)
             self.attrs.append(attrs)
 
         self.durations = [
@@ -47,6 +57,8 @@ class RepumpD(HasEnvironment):
             ref = self.dc.init_DDS(
                 self.repumpD_active_devices[idx],
                 self.repumpD_attrs[idx])
+
+        self.core.break_realtime()
 
         with parallel:
              for idx in range(len(self.repumpD_active_devices)):

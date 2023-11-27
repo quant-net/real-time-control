@@ -7,7 +7,7 @@ class EmptySequence(HasEnvironment):
     def build(self):
         self.setattr_argument(
             f'idle_time',
-            NumberValue(ndecimals=2, default=1, units='us'))
+            NumberValue(ndecimals=2, default=1, unit='us'))
 
     @kernel
     def run(self):

@@ -27,6 +27,7 @@ class DeviceController:
         }
 
         self.dds_attrs = ('freq', 'amp', 'att')
+        self.unset_attr = -98765432.01
 
     def _setattr_all_devices(self):
         for device_name, device_attrs in self.sequencer.get_device_db().items():
@@ -42,7 +43,7 @@ class DeviceController:
                 for k, v in self.cache_mapping.items():
                     if k == device_class.lower():
                         v.append(self.get_device_reference(d))
-                        
+
     def check_valid_device(self, name):
         for device_name, device_attrs in \
                 self.sequencer.get_device_db().items():
@@ -76,6 +77,7 @@ class DeviceController:
 
     @kernel
     def init_DDS(self, name, attrs):
+        _log.info(name, attrs)
         name.init()
         name.set_frequency(attrs[0])
         name.set_amplitude(attrs[1])
