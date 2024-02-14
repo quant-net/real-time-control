@@ -1,5 +1,6 @@
 from artiq.experiment import *
 from sequences.device_controller import DeviceController
+from sequences.utils import camel_to_snake
 
 
 class SidebandCooling(HasEnvironment):

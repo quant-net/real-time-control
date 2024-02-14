@@ -1,9 +1,11 @@
 from artiq.experiment import *
 from sequences.device_controller import DeviceController
+from sequences.utils import camel_to_snake
 
 
 class StateReadout(HasEnvironment):
     def build(self):
+        self.class_name = camel_to_snake(f'{__class__.__name__}')
         self.dds = ('dds_397', 'dds_854', 'dds_866')
         self.ttl = ('camera', 'readout_counter')
         self.dc = DeviceController(self)
@@ -48,7 +50,7 @@ class StateReadout(HasEnvironment):
             self.readout_counter = 'ttl6'
 
         self.repump_additional = 0 # dopplercoolingrepumpadditional
-        self.repump_dur_854 = 0 #(optical_pumping_continuous_duration + 
+        self.repump_dur_854 = 0 #(optical_pumping_continuous_duration +
                            # optical_pumping_continuous_repump_additional)
 
         self.dds_attrs = []
@@ -58,7 +60,7 @@ class StateReadout(HasEnvironment):
             for device_name in devices:
                 attrs = []
                 global_device_ref = f'self.{device_name}'
-                local_device_ref = f'self.{__class__.__name__}_{device_name}'
+                local_device_ref = f'self.{class_name}_{device_name}'
                 physical_device = eval(global_device_ref)
                 self.dc.setattr_device(physical_device)
                 ref = self.dc.get_device_reference(physical_device)
@@ -119,7 +121,7 @@ class StateReadout(HasEnvironment):
                 self.state_readout_active_dds[idx].sw.on()
                 delay(self.state_readout_dds_durations[idx])
                 self.state_readout_active_dds[idx].sw.off()
-                
+
             for idx in range(len(self.state_readout_active_ttl)):
                 self.state_readout_active_ttl[idx].pulse(
                     self.state_readout_ttl_durations[idx])

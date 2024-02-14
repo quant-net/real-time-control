@@ -1,10 +1,12 @@
 from artiq.experiment import *
 from sequences.device_controller import DeviceController
 from sequences.reset_all import Reset
+from sequences.utils import camel_to_snake
 
 
 class RabiExcitation(HasEnvironment):
     def build(self):
+        self.class_name = camel_to_snake(f'{__class__.__name__}')
         self.devices = ('dds_729',)
         self.dc = DeviceController(self)
 
@@ -15,24 +17,22 @@ class RabiExcitation(HasEnvironment):
                     f'{d}_{dds_attr}',
                     NumberValue(ndecimals=2, default=1))
                 self.setattr_argument(
-                    f'{__class__.__name__}_{d}_{dds_attr}',
-                    NumberValue(ndecimals=2, default=self.dc.unset_attr))
+                    f'{class_name}_{d}_{dds_attr}',
+                    NumberValue(ndecimals=2, default=self.dc.unset_attr),
+                    group=f'{class_name}')
 
         self.setattr_argument(
-            f'rabi_excitation_frequency',
-            NumberValue(ndecimals=2, default=1, unit='MHz'))
-        self.setattr_argument(
             f'rabi_excitation_time',
-            NumberValue(ndecimals=2, default=1, unit='us'))
+            NumberValue(ndecimals=2, default=1, unit='us'),
+            group=f'{class_name}')
         self.setattr_argument(
             f'rabi_excitation_phase',
-            NumberValue(ndecimals=2, default=1, unit='us'))
-        self.setattr_argument(
-            f'rabi_excitation_amplitude',
-            NumberValue(ndecimals=2, default=1))
+            NumberValue(ndecimals=2, default=1, unit='us'),
+            group=f'{class_name}')
         self.setattr_argument(
             'rabi_excitation_use_modified_dds',
-            BooleanValue(False))
+            BooleanValue(False),
+            group=f'{class_name}')
 
         self.amplitude_off = 0*dB
         self.frequency_advance_time = 6*us
@@ -48,7 +48,7 @@ class RabiExcitation(HasEnvironment):
         for device_name in self.devices:
             attrs = []
             global_device_ref = f'self.{device_name}'
-            local_device_ref = f'self.{__class__.__name__}_{device_name}'
+            local_device_ref = f'self.{class_name}_{device_name}'
             physical_device = eval(global_device_ref)
             self.dc.setattr_device(physical_device)
             ref = self.dc.get_device_reference(physical_device)

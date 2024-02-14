@@ -4,6 +4,7 @@ from sequences.device_controller import DeviceController
 
 class DopplerCooling(HasEnvironment):
     def build(self):
+        self.class_name = camel_to_snake(f'{__class__.__name__}')
         self.devices = ('dds_397', 'dds_866')
         self.dc = DeviceController(self)
 
@@ -34,7 +35,7 @@ class DopplerCooling(HasEnvironment):
         for device_name in self.devices:
             attrs = []
             global_device_ref = f'self.{device_name}'
-            local_device_ref = f'self.{__class__.__name__}_{device_name}'
+            local_device_ref = f'self.{class_name}_{device_name}'
             physical_device = eval(global_device_ref)
             self.dc.setattr_device(physical_device)
             ref = self.dc.get_device_reference(physical_device)

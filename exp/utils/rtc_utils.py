@@ -13,7 +13,7 @@ class RTCUtils:
         return ''.join(str_builder)
 
     def merge_params_to_parent(self, env_sequences: list) -> None:
-        for sequence in env_sequences:     
+        for sequence in env_sequences:
             sequence_ref = RTCUtils.convert_class_name_to_ref_name(
                 self, sequence)
             print(sequence_ref)
