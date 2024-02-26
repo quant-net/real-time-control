@@ -17,26 +17,32 @@ class StateReadout(HasEnvironment):
                     f'{d}_{dds_attr}',
                     NumberValue(ndecimals=2, default=1))
                 self.setattr_argument(
-                    f'{__class__.__name__}_{d}_{dds_attr}',
-                    NumberValue(ndecimals=2, default=self.dc.unset_attr))
+                    f'{self.class_name}_{d}_{dds_attr}',
+                    NumberValue(ndecimals=2, default=self.dc.unset_attr),
+                    group=f'{self.class_name}')
 
         for t in self.ttl:
             self.setattr_argument(t, StringValue(default='unk'))
 
         self.setattr_argument(
-            'use_camera', BooleanValue(False))
+            'use_camera', BooleanValue(False),
+            group=f'{self.class_name}')
         self.setattr_argument(
             'camera_readout_time',
-            NumberValue(ndecimals=2, default=1, unit='ms'))
+            NumberValue(ndecimals=2, default=1, unit='ms'),
+            group=f'{self.class_name}')
         self.setattr_argument(
             'camera_transfer_additional_time',
-            NumberValue(ndecimals=2, default=1, unit='ms'))
+            NumberValue(ndecimals=2, default=1, unit='ms'),
+            group=f'{self.class_name}')
         self.setattr_argument(
             'camera_trigger_time',
-            NumberValue(ndecimals=2, default=1, unit='ms'))
+            NumberValue(ndecimals=2, default=1, unit='ms'),
+            group=f'{self.class_name}')
         self.setattr_argument(
             'pmt_readout_time',
-            NumberValue(ndecimals=2, default=1, unit='ms'))
+            NumberValue(ndecimals=2, default=1, unit='ms'),
+            group=f'{self.class_name}')
 
         print('!s', self.dds_854_freq, self.StateReadout_dds_854_freq)
 

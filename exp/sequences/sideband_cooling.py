@@ -15,26 +15,33 @@ class SidebandCooling(HasEnvironment):
                     f'{d}_{dds_attr}',
                     NumberValue(ndecimals=2, default=1))
                 self.setattr_argument(
-                    f'{__class__.__name__}_{d}_{dds_attr}',
-                    NumberValue(ndecimals=2, default=self.dc.unset_attr))
+                    f'{self.class_name}_{d}_{dds_attr}',
+                    NumberValue(ndecimals=2, default=self.dc.unset_attr),
+                    group=f'{self.class_name}')
 
         self.setattr_argument(
-            'stark_shift', NumberValue(ndecimals=2, default=1))
+            'stark_shift', NumberValue(ndecimals=2, default=1),
+            group=f'{self.class_name}')
         self.setattr_argument(
             f'sideband_cooling_continuous_time',
-            NumberValue(ndecimals=2, default=1, unit='ms'))
+            NumberValue(ndecimals=2, default=1, unit='ms'),
+            group=f'{self.class_name}')
         self.setattr_argument(
             f'optical_pumping_repump_additional_time',
-            NumberValue(ndecimals=2, default=1, unit='ms'))
+            NumberValue(ndecimals=2, default=1, unit='ms'),
+            group=f'{self.class_name}')
         self.setattr_argument(
             f'sideband_carrier',
-            StringValue(default='unk'))
+            StringValue(default='unk'),
+            group=f'{self.class_name}')
         self.setattr_argument(
             f'sideband',
-            NumberValue(ndecimals=0, default=1))
+            NumberValue(ndecimals=0, default=1),
+            group=f'{self.class_name}')
         self.setattr_argument(
             f'sideband_order',
-            NumberValue(ndecimals=2, default=1))
+            NumberValue(ndecimals=2, default=1),
+            group=f'{self.class_name}')
 
     def prepare(self, **kwargs):
         # Test only

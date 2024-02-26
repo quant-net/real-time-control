@@ -16,17 +16,21 @@ class OpticalPumping(HasEnvironment):
                     f'{d}_{dds_attr}', NumberValue(ndecimals=2, default=1))
                 self.setattr_argument(
                     f'{__class__.__name__}_{d}_{dds_attr}',
-                    NumberValue(ndecimals=2, default=self.dc.unset_attr))
+                    NumberValue(ndecimals=2, default=self.dc.unset_attr),
+                    group=f'{self.class_name}')
 
         self.setattr_argument(
             f'optical_pumping_time',
-            NumberValue(ndecimals=2, default=1, unit='us'))
+            NumberValue(ndecimals=2, default=1, unit='us'),
+            group=f'{self.class_name}')
         self.setattr_argument(
             f'optical_pumping_continuous_time',
-            NumberValue(ndecimals=2, default=1, unit='us'))
+            NumberValue(ndecimals=2, default=1, unit='us'),
+            group=f'{self.class_name}')
         self.setattr_argument(
             f'optical_pumping_repump_additional_time',
-            NumberValue(ndecimals=2, default=1, unit='us'))
+            NumberValue(ndecimals=2, default=1, unit='us'),
+            group=f'{self.class_name}')
 
     def prepare(self, **kwargs):
         # Test only

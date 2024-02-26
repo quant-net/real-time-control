@@ -17,22 +17,22 @@ class RabiExcitation(HasEnvironment):
                     f'{d}_{dds_attr}',
                     NumberValue(ndecimals=2, default=1))
                 self.setattr_argument(
-                    f'{class_name}_{d}_{dds_attr}',
+                    f'{self.class_name}_{d}_{dds_attr}',
                     NumberValue(ndecimals=2, default=self.dc.unset_attr),
-                    group=f'{class_name}')
+                    group=f'{self.class_name}')
 
         self.setattr_argument(
             f'rabi_excitation_time',
             NumberValue(ndecimals=2, default=1, unit='us'),
-            group=f'{class_name}')
+            group=f'{self.class_name}')
         self.setattr_argument(
             f'rabi_excitation_phase',
             NumberValue(ndecimals=2, default=1, unit='us'),
-            group=f'{class_name}')
+            group=f'{self.class_name}')
         self.setattr_argument(
             'rabi_excitation_use_modified_dds',
             BooleanValue(False),
-            group=f'{class_name}')
+            group=f'{self.class_name}')
 
         self.amplitude_off = 0*dB
         self.frequency_advance_time = 6*us

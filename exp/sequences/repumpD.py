@@ -15,12 +15,14 @@ class RepumpD(HasEnvironment):
                 self.setattr_argument(
                     f'{d}_{dds_attr}', NumberValue(ndecimals=2, default=1))
                 self.setattr_argument(
-                    f'{__class__.__name__}_{d}_{dds_attr}',
-                    NumberValue(ndecimals=2, default=self.dc.unset_attr))
+                    f'{self.class_name}_{d}_{dds_attr}',
+                    NumberValue(ndecimals=2, default=self.dc.unset_attr),
+                    group=f'{self.class_name}')
 
         self.setattr_argument(
             f'repump_d_time',
-            NumberValue(ndecimals=2, default=1, unit='us'))
+            NumberValue(ndecimals=2, default=1, unit='us'),
+            group=f'{self.class_name}')
 
     def prepare(self, **kwargs):
         # Test only

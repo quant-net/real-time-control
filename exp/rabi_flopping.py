@@ -1,5 +1,5 @@
 from artiq.experiment import *
-from state_preparation_clone import StatePreparationEnv
+from state_preparation import StatePreparationEnv
 from sequences.device_controller import DeviceController
 from sequences.rabi_excitation import RabiExcitation
 from sequences.state_readout import StateReadout
