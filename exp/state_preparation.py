@@ -28,7 +28,7 @@ class StatePreparation(EnvExperiment):
 class StatePreparationEnv(HasEnvironment):
 
     def build(self, dc=None):
-        self.class_name = camel_to_snake(f'{__class__.__name__}')
+        self.class_name = f'{__class__.__name__}'.replace('Env', '')
         self.setattr_device('core')
         if dc is None:
             self.dc = DeviceController(self)

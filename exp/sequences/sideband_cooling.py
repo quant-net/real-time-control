@@ -5,6 +5,9 @@ from sequences.utils import camel_to_snake
 
 class SidebandCooling(HasEnvironment):
     def build(self):
+        self.class_name = f'{__class__.__name__}'
+        self.class_prefix_name = camel_to_snake(self.class_name)
+
         self.devices = ('dds_729', 'dds_854', 'dds_866')
         self.dc = DeviceController(self)
 
@@ -15,7 +18,7 @@ class SidebandCooling(HasEnvironment):
                     f'{d}_{dds_attr}',
                     NumberValue(ndecimals=2, default=1))
                 self.setattr_argument(
-                    f'{self.class_name}_{d}_{dds_attr}',
+                    f'{self.class_prefix_name}_{d}_{dds_attr}',
                     NumberValue(ndecimals=2, default=self.dc.unset_attr),
                     group=f'{self.class_name}')
 

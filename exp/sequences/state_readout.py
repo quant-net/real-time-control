@@ -5,7 +5,9 @@ from sequences.utils import camel_to_snake
 
 class StateReadout(HasEnvironment):
     def build(self):
-        self.class_name = camel_to_snake(f'{__class__.__name__}')
+        self.class_name = f'{__class__.__name__}'
+        self.class_prefix_name = camel_to_snake(self.class_name)
+
         self.dds = ('dds_397', 'dds_854', 'dds_866')
         self.ttl = ('camera', 'readout_counter')
         self.dc = DeviceController(self)
@@ -17,8 +19,8 @@ class StateReadout(HasEnvironment):
                     f'{d}_{dds_attr}',
                     NumberValue(ndecimals=2, default=1))
                 self.setattr_argument(
-                    f'{self.class_name}_{d}_{dds_attr}',
-                    NumberValue(ndecimals=2, default=self.dc.unset_attr),
+                    f'{self.class_prefix_name}_{d}_{dds_attr}',
+                    NumberValue(precision=2, default=self.dc.unset_attr),
                     group=f'{self.class_name}')
 
         for t in self.ttl:
@@ -29,22 +31,21 @@ class StateReadout(HasEnvironment):
             group=f'{self.class_name}')
         self.setattr_argument(
             'camera_readout_time',
-            NumberValue(ndecimals=2, default=1, unit='ms'),
+            NumberValue(precision=2, default=1, unit='ms'),
             group=f'{self.class_name}')
         self.setattr_argument(
             'camera_transfer_additional_time',
-            NumberValue(ndecimals=2, default=1, unit='ms'),
+            NumberValue(precision=2, default=1, unit='ms'),
             group=f'{self.class_name}')
         self.setattr_argument(
             'camera_trigger_time',
-            NumberValue(ndecimals=2, default=1, unit='ms'),
+            NumberValue(precision=2, default=1, unit='ms'),
             group=f'{self.class_name}')
         self.setattr_argument(
             'pmt_readout_time',
-            NumberValue(ndecimals=2, default=1, unit='ms'),
+            NumberValue(precision=2, default=1, unit='ms'),
             group=f'{self.class_name}')
-
-        print('!s', self.dds_854_freq, self.StateReadout_dds_854_freq)
+        #print('!s', self.dds_854_freq, self.StateReadout_dds_854_freq)
 
     def prepare(self, **kwargs):
         # Test only
