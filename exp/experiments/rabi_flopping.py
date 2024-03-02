@@ -1,10 +1,9 @@
 from artiq.experiment import *
 from state_preparation_clone import StatePreparationEnv
-from sequences.device_controller import DeviceController
-from sequences.rabi_excitation import RabiExcitation
-from sequences.state_readout import StateReadout
+from exp.control.device_controller import DeviceController
+from subsequences.rabi_excitation import RabiExcitation
+from subsequences.state_readout import StateReadout
 from utils.rtc_utils import RTCUtils
-
 
 
 class RabiFlopping(EnvExperiment):

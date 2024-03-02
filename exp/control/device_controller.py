@@ -26,7 +26,7 @@ class DeviceController:
             'zotino': self.zotino_devices,
         }
 
-        self.dds_attrs = ('freq', 'amp', 'att')
+        self.dds_attrs = ('freq', 'amp', 'phase')
         self.unset_attr = -98765432.01
 
     def _setattr_all_devices(self):
@@ -82,4 +82,4 @@ class DeviceController:
         name.set_frequency(attrs[0])
         name.set_amplitude(attrs[1])
         if len(attrs) == 3:
-            name.set_att(attrs[-1])
+            name.set_phase(attrs[-1])

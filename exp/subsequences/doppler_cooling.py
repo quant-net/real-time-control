@@ -1,5 +1,5 @@
 from artiq.experiment import *
-from sequences.device_controller import DeviceController
+from exp.control.device_controller import DeviceController
 
 
 class DopplerCooling(HasEnvironment):

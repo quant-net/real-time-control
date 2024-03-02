@@ -1,5 +1,5 @@
 from artiq.experiment import *
-from sequences.device_controller import DeviceController
+from exp.control.device_controller import DeviceController
 from sequences.utils import camel_to_snake
 
 
