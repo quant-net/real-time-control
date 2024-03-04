@@ -1,11 +1,11 @@
 from artiq.experiment import *
-from sequences.device_controller import DeviceController
-from sequences.doppler_cooling import DopplerCooling
-from sequences.empty_sequence import EmptySequence
-from sequences.optical_pumping import OpticalPumping
-from sequences.sideband_cooling import SidebandCooling
-from sequences.repumpD import RepumpD
-from sequences.reset_all import Reset
+from exp.control.device_controller import DeviceController
+from subsequences.doppler_cooling import DopplerCooling
+from subsequences.empty_sequence import EmptySequence
+from subsequences.optical_pumping import OpticalPumping
+from subsequences.sideband_cooling import SidebandCooling
+from subsequences.repumpD import RepumpD
+from subsequences.reset_all import Reset
 from utils.rtc_utils import RTCUtils
 
 
