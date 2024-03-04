@@ -3,10 +3,12 @@ from exp.control.device_controller import DeviceController
 from exp.control.hardware_configuration import hardware_configuration
 from sequences.utils import camel_to_snake
 
+
 class ExpScaffold(EnvExperiment):
     def __init__(self): 
         super().__init__()
         self.device = {}
+        self.param_db = {}
         self.class_name = camel_to_snake(f'{self.__class__.__name__}')
         self.dc = DeviceController(self)
 
