@@ -10,13 +10,13 @@ class RabiExcitation(ExpScaffold):
 
         # Parameter registration  
         self.register_param(f'729_frequency', 
-                        NumberValue(ndecimals=2, default=1, unit='MHz'))
+                        NumberValue(ndecimals=2, default=0, unit='MHz'))
         self.register_param(f'729_amplitude', 
-                        NumberValue(ndecimals=2, default=1, unit='MHz'))
+                        NumberValue(ndecimals=2, default=1, unit='dB'))
         self.register_param(f'729_phase', 
-                        NumberValue(ndecimals=2, default=1, unit='MHz'))
+                        NumberValue(ndecimals=2, default=0))
         self.register_param(f'729_duration', 
-                        NumberValue(ndecimals=2, default=1, unit='MHz'))
+                        NumberValue(ndecimals=2, default=1, unit='ms'))
         
 
     def prepare(self, **kwargs):

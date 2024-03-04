@@ -1,69 +1,43 @@
 from artiq.experiment import *
-from exp.control.device_controller import DeviceController
-from sequences.utils import camel_to_snake
+from exp.experiment_scaffold import ExpScaffold
 
-
-class RepumpD(HasEnvironment):
+class RepumpD(ExpScaffold):
     def build(self):
-        self.class_name = camel_to_snake(f'{__class__.__name__}')
-        self.devices = ('dds_854', 'dds_866')
-        self.dc = DeviceController(self)
+        # Device registration
+        self.register('dds_854')
+        self.register('dds_866')
 
-        for d in self.devices:
-            self.setattr_argument(d, StringValue(default='unk'))
-            for dds_attr in self.dc.dds_attrs:
-                self.setattr_argument(
-                    f'{d}_{dds_attr}', NumberValue(ndecimals=2, default=1))
-                self.setattr_argument(
-                    f'{__class__.__name__}_{d}_{dds_attr}',
-                    NumberValue(ndecimals=2, default=self.dc.unset_attr))
+        # Parameter registration
+        # self.register_param(f'866_frequency', 
+        #                 NumberValue(ndecimals=2, default=0, unit='MHz'))
+        # self.register_param(f'866_amplitude', 
+        #                 NumberValue(ndecimals=2, default=1, unit='dB'))
+        
+        # self.register_param(f'854_frequency', 
+        #                 NumberValue(ndecimals=2, default=0, unit='MHz'))
+        # self.register_param(f'854_amplitude', 
+        #                 NumberValue(ndecimals=2, default=1, unit='dB'))
+        
+        self.register_param(f'duration', 
+                        NumberValue(ndecimals=2, default=1, unit='ms'))
 
-        self.setattr_argument(
-            f'repump_d_time',
-            NumberValue(ndecimals=2, default=1, unit='us'))
 
     def prepare(self, **kwargs):
-        # Test only
-        if kwargs.get('test') is True:
-            self.dds_854 = 'urukul0_ch1'
-            self.dds_866 = 'urukul0_ch2'
+        # TODO
+        # Load parameter current value 
+        pass
 
-        self.attrs = []
-        self.active_devices = []
-
-        for device_name in self.devices:
-            attrs = []
-            global_device_ref = f'self.{device_name}'
-            local_device_ref = f'self.{class_name}_{device_name}'
-            physical_device = eval(global_device_ref)
-            self.dc.setattr_device(physical_device)
-            ref = self.dc.get_device_reference(physical_device)
-            self.active_devices.append(ref)
-
-            for attr in self.dc.dds_attrs:
-                local_attr_value = eval(f'{local_device_ref}_{attr}')
-                if local_attr_value == self.dc.unset_attr:
-                    attrs.append(eval(f'{global_device_ref}_{attr}'))
-                else:
-                    attrs.append(local_attr_value)
-            self.attrs.append(attrs)
-
-        self.durations = [
-            self.repump_d_time,
-            self.repump_d_time
-        ]
 
     @kernel
     def run(self):
-        for idx in range(len(self.repumpD_active_devices)):
-            ref = self.dc.init_DDS(
-                self.repumpD_active_devices[idx],
-                self.repumpD_attrs[idx])
+        # self.core.reset()
+        # Reset.reset_all()
+        self.init_devices()
+
+        # self.device['866_frequency']
 
         self.core.break_realtime()
 
         with parallel:
-             for idx in range(len(self.repumpD_active_devices)):
-                 self.repumpD_active_devices[idx].sw.on()
-                 delay(self.repumpD_durations[idx])
-                 self.repumpD_active_devices[idx].sw.off()
+             self.device['dds_854'].sw.pulse(self.parameter('duration'))
+             self.device['dds_866'].sw.pulse(self.parameter('duration'))
