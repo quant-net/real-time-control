@@ -1,11 +1,12 @@
 from artiq.experiment import *
 import logging
+import json
 
 _log = logging.getLogger(__name__)
 
 class DeviceController:
     def __init__(self, sequencer):
-        self.sequencer = sequencer
+        self._sequencer = sequencer
         self._log = _log
 
         self.device_by_class = {}
@@ -16,6 +17,7 @@ class DeviceController:
         self.ttl_output_only_devices = []
         self.spi_devices = []
         self.zotino_devices = []
+        self._channels = {}
 
         self.cache_mapping = {
             'ad9910': self.ad9910_sw_devices,
@@ -26,11 +28,24 @@ class DeviceController:
             'zotino': self.zotino_devices,
         }
 
+        self.setup_devices()
+        self._upload_channel_names()
+        
         self.dds_attrs = ('freq', 'amp', 'phase')
         self.unset_attr = -98765432.01
 
+    def _upload_channel_names(self): 
+        try: 
+            with open("control/channel_names.json") as f:
+                d = json.load(f)
+                for k in d.keys(): 
+                    self._channels[d.get(k).get('name')] = \
+                        self.get_device_reference(k)
+        except FileNotFoundError: 
+            print("File 'control/channel_names.json' does not exist.")
+
     def _setattr_all_devices(self):
-        for device_name, device_attrs in self.sequencer.get_device_db().items():
+        for device_name, device_attrs in self._sequencer.get_device_db().items():
             return_val = self.setattr_device(device_name)
             if return_val:
                 device_class = device_attrs.get('class')
@@ -46,7 +61,7 @@ class DeviceController:
 
     def check_valid_device(self, name):
         for device_name, device_attrs in \
-                self.sequencer.get_device_db().items():
+                self._sequencer.get_device_db().items():
             if name != device_name:
                 continue
             args = device_attrs.get('arguments')
@@ -58,20 +73,22 @@ class DeviceController:
                 return True
         return False
 
+    def channel(self, name): 
+        return self._channels[name]
+
     def get_device_reference(self, name):
-        return eval(f'self.sequencer.{name}')
+        return eval(f'self._sequencer.{name}')
 
     def setattr_device(self, name):
-
         if self.check_valid_device(name):
-            self.sequencer.setattr_device(name)
+            self._sequencer.setattr_device(name)
             return True
         else:
             self._log.info(f'Invalid device {name}')
             return False
 
     def setup_devices(self):
-        self.sequencer.setattr_device('core')
+        self._sequencer.setattr_device('core')
         self._setattr_all_devices()
         self._track_devices_by_class()
 

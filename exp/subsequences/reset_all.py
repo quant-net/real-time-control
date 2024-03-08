@@ -1,7 +1,5 @@
 from artiq.language.core import kernel
 from artiq.language.environment import HasEnvironment
-from artiq.language.environment import NumberValue
-from artiq.language.environment import StringValue
 from artiq.language.units import *
 
 
