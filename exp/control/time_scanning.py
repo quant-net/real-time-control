@@ -1,116 +1,75 @@
-from artiq.experiment import * 
-from control.step_range import StepScan
-
-class TimeScanning(EnvExperiment): 
-    def build(self): 
-        
-
-        self.setatt_argument(
-            'scan_duration', 
-            Scannable(default=StepScan(0, 100000, 100))
-        )
-
-    def prepare(self):
-        print(list(self.scan_duration))
-        self.scan_duration = [int(n) for n in self.scan_duration]
-        self.scan_duration.sort()
-        print(self.scan_duration)
-
-    def build(self): 
-        self.core.break_time()
-        d_duration = 0
-        idx = 0
-        with parallel: 
-            with sequential: 
-                self.ttl.on()
-                self.ttl.pulse(duration * us)
-            with sequential: 
-                delay(d_duration * us)
-                d_duration = self.scan_duration[idx]
-
-
+from artiq.experiment import HasEnvironment
+import numpy as np
 
 
 class Paused(Exception): 
     pass 
 
 
-class asd(HasEnvironment): 
+class Scan(HasEnvironment):
+    # Public Arguments
+    enable_pausing = True
+    enable_mutating = True
+    enable_reporting = True
+            
+    # Private Arguments  
+    _name = None
+    _logger_name = None
+    
     def __init__(self, managers_or_parent, *args, **kwargs): 
         if self._name is None: 
             self._name = self.__class__.__name__
         if self._logger_name is None: 
             self._logger_name = f'{self._name}_logger'
             self.create_logger() 
+            
+        self._paused = False 
+        self._terminated = False
+        self._data= []
 
-        self.data_collected = []
+        self.n_scan_values = 0
+        self.n_shots = 0
 
         super().__init__(managers_or_parent, *args, **kwargs)
 
     def _initialize_scan(self, resume):
         self._logger().debug('_inizialize_scan()')
-
-        # if not resume: 
-        #     # TODO
-        #     pass 
-        # else: 
-        #     self.prepare_scan()
-
-        # self.report()   
-
-        self._logger.debug("call run_before_scan")
+        self._paused = False 
+        
+        if not resume: 
+            self._load_scan_value()
+            self._logger.debug('loaded scan values')
+            self._init_data_storage()
+            
+        #if self.enable_reporting: 
+        #    self.report(location='bottom')
+            
+        self._logger.debug('calling run_before_scan()')
         self.run_before_scan()
+        
+        if not (hasattr(self, 'scheduler')): 
+            raise NotImplementedError('The scan has no scheduler attribute. \
+                Call super().build() in the build reimplementation.')
+
+    def _init_data_storage(self): 
+        self._data = np.array([
+            [np.int32(0) for j in range(self.n_shots)]
+        for i in range(self.n_scan_values)], dtype=np.int32)
 
     @portable
-    def _run_scan(self, resume=False):
-        self._logger.debug('_run_scan()')
-
-        n_points = self.n_points 
-        n_warmup_points = self.n_warmup_points
-        n_measurement = self.n_measurement
-        n_repeatitions = self.n_repeatitions 
-        warmup_points = self.warmup_points
-        idx_points = self._idx_points 
-        points = self.points
-
-        try:    
-            # warm up 
-            self.warmup = True 
-            self.warmup = False 
-
-            while idx_points < n_points: 
-                current_point = points[idx_points]
-
-        except Paused: 
-            self._paused = True
-        
-        finally: 
-            self.cleanup()
-
-
-
-        n_points = self.n_points 
-        n_warmup_points = self.n_warmup_points
-        n_measurement = self.n_measurement
-        n_repeatitions = self.n_repeatitions 
-        points = self._points_flatten 
-        warmup_points = self.warmup_points
-        idx_points = self._idx_points 
-        n_passes = self.n_passes
+    def _run_scan_values(self, resume=False):
+        self._logger.debug('_run_scan_values()')
+        n_scan_values = self.n_scan_values 
+        scan_values = self._scan_values
+        n_shots = self.n_shots
 
         try: 
-            while self._idx_pass < n_passes:
-                last_pass = self._idx_pass == (n_passes - 1)
-                offset = self._idx_passes * n_repeatitions
-
-
-
-
-                self._idx = 0 
-                self._idx_passes += 1
+            while self._idx_scan < n_scan_values: 
+                current_scan_value = scan_values[self._idx_scan]
+                self._run_single_scan_value(current_scan_value, n_shots)
+                self._idx_scan += 1
+            self._idx_scan = 0
             
-            self._idx_passes = 0
-
         except Paused: 
             self._paused = True
         
@@ -118,27 +77,38 @@ class asd(HasEnvironment):
             self.cleanup()
 
     @portable
-    def _run_single_point(self, ): 
-        # warm up 
-        self.warmup = True 
-        self.warmup = False 
+    def _run_single_scan_value(self, scan_value, n_shots): 
+        if self.enable_pausing: 
+            if self.scheduler.check_pause(): 
+                raise Paused
+            
+        for idx_shot in n_shots: 
+            count = self.run_sequence(scan_value)
+            self._data[self._idx_scan][idx_shot] = count 
+            
+        if self.enable_mutating: 
+            #Save data 
+            pass
 
-        while self._idx < npoints - 1: 
-            current_point = points[self._idx]
-
-
-
-
-    def _loop(self, idx_point, point, nshots): 
-        if self.scheduler.check_pause(): 
-            raise Paused
+    def _yield(self): 
+        try: 
+            self._logger.warning('yielding to higher priority experiment')
+            self.core.comm.close()
+            self.scheduler.pause()
+            
+            # resume 
+            self._logger.warning('resuming')
+            self.run(resume=True)
         
-        self.set_scan_point(idx_point, point) 
-
-        for i_shot in range(nshots): 
-            counts = self.sequence(point)
-
-# ****************************************************
+        except TerminationRequested: 
+            self._logger.warning('scan terminated')
+            self._terminated = True
+            
+    def _load_scan_points(self): 
+        raise NotImplementedError(\
+            '_load_scan_points() method must be implemented when deriving from Scan class.')
+    
+    # ****************************************************
 
     def build(self, **kwargs):
         self.__dict__update(kwargs)
@@ -153,17 +123,47 @@ class asd(HasEnvironment):
         self._initialize_scan(resume)
 
         if resume: 
-            #TODO 
-            pass
+            self._logger.debug(f'resuming scan at (idx_scan, idx_shot) = {self._idx_scan}, {self._idx_shot}')
         else: 
-            self._logger.debug("compiling core scan")
-            self._run_scan(resume)   
+            self._logger.debug(f'starting scan at (idx_scan, idx_shot) = {self._idx_scan}, {self._idx_shot}')
 
+        self._logger.debug('running core scan...')
+        self._run_scan(resume)   
         self._logger.debug('scan completed')
-        self._logger.debug("call run_after_scan")
+        
+        if self._paused:
+            self._yield()
+            return 
+        
+        # Callback
+        self._logger.debug('calling run_after_scan()')
         self.run_after_scan()
+    
+    def setattr_argument(self, key, processor=None, group=None, show='auto'): 
+        if show == 'auto' and hasattr(self, key) and getattr(self, key) is not None: 
+            return 
+        if show is False or key in self._hide_arguments: 
+            if key not in self._hide_arguments: 
+                self._hide_argument[key] = True
+            return 
+        
+        super().setattr_argument(key, processor, group)
+        
+    def scan_parameter(self, n_shots): 
+        pass
+            
+    def report(self, location='both'): 
+        pass
+    
+    def scan_values(self): 
+        raise NotImplementedError('Scan_values() methid must be implemented.')
+    
+    # Callback Methods ***********************************
          
-    def sequence(self, point): 
+    def run_sequence(self, scan_value): 
+        return self.sequence(scan_value)
+        
+    def sequence(self, scan_value): 
         raise NotImplementedError('Sequence() method must be implemented')
     
     def run_before_scan(self): 
@@ -172,9 +172,24 @@ class asd(HasEnvironment):
     def run_after_scan(self):
         pass
 
+    @portable 
+    def cleanup(self): 
+        pass
+
     @portable
     def set_scan_point(self, idx_point, point): 
         pass
-
-    def scan_arguments(self, npasses={}, nrepeats={}, nbins={}): 
         
+        
+class Scan1D(Scan): 
+    def _load_scan_values(self):
+        if self._scan_values is None: 
+            scan_values = list(self.scan_values())
+        else: 
+            scan_values = list(self._scan_values)
+            
+        # Turns ARTIQ scan arguments into lists. 
+        scan_values = [v for v in scan_values]
+        
+        self.n_scan_values = np.int32(len(scan_values))
+        self._scan_values = np.array(scan_values, dtype=np.float64) 
