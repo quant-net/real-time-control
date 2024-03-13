@@ -1,4 +1,4 @@
-from artiq.experiment import HasEnvironment
+from artiq.experiment import HasEnvironment, TerminationRequested, portable, kernel
 import numpy as np
 
 
@@ -15,17 +15,26 @@ class Scan(HasEnvironment):
     # Private Arguments  
     _name = None
     _logger_name = None
+    _hidden_arguments = {}
     
     def __init__(self, managers_or_parent, *args, **kwargs): 
         if self._name is None: 
-            self._name = self.__class__.__name__
-        if self._logger_name is None: 
-            self._logger_name = f'{self._name}_logger'
-            self.create_logger() 
+            self._name = camel_to_snake(self.__class__.__name__)
+        
+        if managers_or_parent is not None: 
+            self._logger_name = managers_or_parent._logger_name
+            self._logger = managers_or_parent._logger 
+        else: 
+            if self._logger_name is None: 
+                self._logger_name = f'{self._name}_logger'
+                self.create_logger() 
             
         self._paused = False 
         self._terminated = False
         self._data= []
+        
+        self._idx_scan = np.int32(0)
+        self._scan_param_key = None
 
         self.n_scan_values = 0
         self.n_shots = 0
@@ -37,7 +46,7 @@ class Scan(HasEnvironment):
         self._paused = False 
         
         if not resume: 
-            self._load_scan_value()
+            self._load_scan_values()
             self._logger.debug('loaded scan values')
             self._init_data_storage()
             
@@ -104,14 +113,14 @@ class Scan(HasEnvironment):
             self._logger.warning('scan terminated')
             self._terminated = True
             
-    def _load_scan_points(self): 
+    def _load_scan_values(self): 
         raise NotImplementedError(\
-            '_load_scan_points() method must be implemented when deriving from Scan class.')
+            '_load_scan_values() method must be implemented when deriving from Scan class.')
     
-    # ****************************************************
+    # Public Methods ********************************************************
 
     def build(self, **kwargs):
-        self.__dict__update(kwargs)
+        self.__dict__.update(kwargs)
         self.setattr_device('scheduler')
         self.setattr_device('core')
 
@@ -128,7 +137,7 @@ class Scan(HasEnvironment):
             self._logger.debug(f'starting scan at (idx_scan, idx_shot) = {self._idx_scan}, {self._idx_shot}')
 
         self._logger.debug('running core scan...')
-        self._run_scan(resume)   
+        self._run_scan_values(resume)   
         self._logger.debug('scan completed')
         
         if self._paused:
@@ -138,33 +147,25 @@ class Scan(HasEnvironment):
         # Callback
         self._logger.debug('calling run_after_scan()')
         self.run_after_scan()
-    
-    def setattr_argument(self, key, processor=None, group=None, show='auto'): 
-        if show == 'auto' and hasattr(self, key) and getattr(self, key) is not None: 
-            return 
-        if show is False or key in self._hide_arguments: 
-            if key not in self._hide_arguments: 
-                self._hide_argument[key] = True
-            return 
-        
-        super().setattr_argument(key, processor, group)
         
     def scan_parameter(self, n_shots): 
         pass
             
-    def report(self, location='both'): 
+    def report(self): 
         pass
-    
+
     def scan_values(self): 
-        raise NotImplementedError('Scan_values() methid must be implemented.')
+        raise NotImplementedError('Scan_values() method must be implemented.')
     
     # Callback Methods ***********************************
          
+    @portable
     def run_sequence(self, scan_value): 
         return self.sequence(scan_value)
-        
-    def sequence(self, scan_value): 
-        raise NotImplementedError('Sequence() method must be implemented')
+    
+    @portable
+    def sequence(self, scan_value: float) -> int: 
+        raise NotImplementedError('Sequence() method must be implemented.')
     
     def run_before_scan(self): 
         pass
@@ -177,19 +178,107 @@ class Scan(HasEnvironment):
         pass
 
     @portable
-    def set_scan_point(self, idx_point, point): 
+    def set_scan_values(self, idx_point, point): 
         pass
         
+
         
-class Scan1D(Scan): 
+
+from control.device_controller import DeviceController
+from control.parameter_database import ParameterDatabase
+from control.utils import camel_to_snake
+
+class ExpScaffold(Scan):
+    def __init__(self, managers_or_parent, *args, **kwargs): 
+        # This is not a standalone sequence
+        if managers_or_parent is not None:
+            self.pdb = managers_or_parent.pdb
+            self.dc = managers_or_parent.dc
+            self.sequences = managers_or_parent.sequences
+
+        # This is a standalone sequence        
+        else:  
+            self.pdb = ParameterDatabase(self)
+            self.dc = DeviceController(self)
+            self.sequences = {}
+
+        super().__init__(managers_or_parent, *args, **kwargs) 
+
     def _load_scan_values(self):
-        if self._scan_values is None: 
-            scan_values = list(self.scan_values())
+        if self._scan_values is None:
+            try: 
+                scan_values = list(self.scan_values())
+            except NameError: 
+                return
         else: 
             scan_values = list(self._scan_values)
             
-        # Turns ARTIQ scan arguments into lists. 
+        # Turns ARTIQ scan arguments into lists
         scan_values = [v for v in scan_values]
         
         self.n_scan_values = np.int32(len(scan_values))
         self._scan_values = np.array(scan_values, dtype=np.float64) 
+
+    def scan_values(self):
+        if self._scan_param_key is None: 
+            raise NameError('Scan_param_key is not defined. '  
+                            'Call pdb.select_scan_param(key) in exp_scan_parameters() '
+                            'if this this instance is meant to be an experiment.')
+        return self.pdb.get_param_reference()
+    
+
+    def register_sequence(self, sequence): 
+        if not isinstance(sequence, ExpScaffold): 
+            raise TypeError(f'Sequence {sequence} must derive from ExpScaffold.') 
+        if sequence._name not in self.sequences.keys(): 
+            self.sequences.setdefault(sequence._name, sequence)
+
+    def sequence(self, sequence): 
+        name = camel_to_snake(sequence)
+        if name in self.sequences:
+            return self.sequences[name]
+        else: 
+            raise AttributeError(f'Sequence {sequence} not registered')
+
+    def build(self, **kwargs): 
+        self._build()
+        self.dc.setup_devices()
+        super().build(self, **kwargs)
+
+    def _build(self):
+        # callbacks
+        self.exp_sequences()
+        self.exp_devices()
+        self.exp_parameters() 
+        self.exp_scan_parameters()
+        self.call_child_method('_build')
+
+    # Child Methods ******************************************
+    def exp_sequences(self):
+        '''
+        Register here any subsequence
+        Ex. register_sequence(StateReadout())
+        '''
+        pass
+
+    def exp_devices(self): 
+        '''
+        Register here any device
+        ex. self.dc.register_device(dev_name)
+        '''
+        pass 
+
+    def exp_parameters(self):
+        '''
+        Register here any new parameter
+        ex. self.pdb.register_param(param_name, 
+            NumberValue(...), 'group', show=False)
+        '''
+        pass
+
+    def exp_scan_parameters(self): 
+        '''
+        Register here any scan parameter
+        '''
+        pass
+

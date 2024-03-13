@@ -1,6 +1,6 @@
 import json
 
-from artiq.experiment import*
+from artiq.experiment import * 
 from subsequences.reset_all import Reset
 from control.device_controller import DeviceController
 from control.parameter_database import ParameterDatabase

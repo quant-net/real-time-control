@@ -1,8 +1,47 @@
 from dataclasses import dataclass, asdict, is_dataclass
 from json import dump, load, JSONEncoder, JSONDecoder
-from artiq.language.environment import _SimpleArgProcessor, HasEnvironment
+from artiq.experiment import ScanObject
+from artiq.language.scan import Scannable
 from typing import Optional
+from random import Random
+from numpy import linspace
 
+class StepScan(ScanObject): 
+    def __init__(self, start, stop, step, randomize=False, seed=None):
+        super.__init__()
+        self.start = start
+        self.stop = stop
+        self.step = step
+        self.randomize = randomize
+        self.seed = seed
+
+        if step == 0: 
+            self.sequence = []
+        else: 
+            n = (stop-start)/(step+1)
+            self.sequence = list(linspace(start, stop, num=n, endpoint=True))
+
+        if randomize: 
+            Random(seed).shuffle(self.sequence)
+
+    def __iter__(self):
+        return iter(self.sequence)
+    
+    def __len__(self):
+        return len(self.sequence)
+
+    def describe(self):
+        return {'ty': 'StepScan',
+                'start': self.start, 
+                'stop': self.stop, 
+                'step': self.step, 
+                'randomize': self.randomize, 
+                'seed': self.seed}
+
+
+class ParamNotDefined(Exception): 
+    def __init__(self, key):            
+        super().__init__(f'Parameter {key} does not exist.')
 
 @dataclass
 class Parameter: 
@@ -24,11 +63,12 @@ class ParameterJSONDecoder(JSONDecoder):
     
     def object_hook(self, dict):
         return Parameter(dict['name'], dict['value'], dict['previous_value'])
-        
+    
 
 class ParameterDatabase: 
     def __init__(self, sequencer):
         self._sequencer = sequencer
+        self._registered_params = []
         self.deserialize()
         
     def get_param(self, name: str) -> Parameter | None:
@@ -40,18 +80,61 @@ class ParameterDatabase:
     def get_param_reference(self, name):
         return eval(f'self._sequencer.{name}')
 
-    def register_param(self, name: str, processor: _SimpleArgProcessor) -> None:
-        self._sequencer.setattr_argument(name, processor)
-        param = self.get_param(name)
-        if param == None:
-            p = Parameter(name, processor.default_value)  
+    def register_param(self, key, processor=None, show='auto'):
+        # Check if the parameter already exist
+        if show == 'auto' and self._sequencer.hasattr(self, key)\
+            and self._sequencer.getattr(self, key) is not None: 
+            return 
+        if show is False:
+            self._sequencer._hidden_arguments[key] = True
+            return 
+        if self._sequencer.hasattr(self, key) or\
+            (self._sequencer.hasattr(self, key) and\
+            self._sequencer.getattr(self, key) is not None):
+            return 
+        
+        self._sequencer.setattr_argument(key, processor, self._name)
+        self._registered_params.append(key)
+
+        # Assign the value stored in the database 
+        param = self.get_param(key)
+        if param is None:
+            p = Parameter(key, processor.default_value)  
             self._database.append(p)
         else: 
-            ref = self.get_param_reference(name)
-            ref = param.value       
+            setattr(self._sequencer, key, param.value())
 
-    # def update_param(self, name: str, value: int|float|str) -> None:
-    #     p = self.get_param(name)
+    def register_scan_param(self, key, start, stop, step, *, group='', show='auto', 
+                            randomize=False, seed=None, min=None, max=None, 
+                            interface_step=None, unit="", scale=None, precision=2):
+            self.register_param(
+                key,
+                Scannable(
+                    default=StepScan(
+                        start=start, 
+                        stop=stop, 
+                        step=step,
+                        randomize=randomize,
+                        seed=seed), 
+                    min=min,
+                    max=max,
+                    interface_step=interface_step,
+                    unit=unit,
+                    scale=scale, 
+                    precision=precision),
+                group=group, 
+                show=show)
+
+    def select_scan_param(self, key): 
+        param = self.get_param(key)
+        if param is None:
+            raise ParamNotDefined(key)
+        else: 
+            self._sequencer._scan_param_key = key
+    
+    
+    # def update_param(self, key: str, value: int|float|str) -> None:
+    #     p = self.get_param(key)
     #     if p is not None: 
     #         p.previous_value = p.value
     #         p.value = value 
@@ -68,6 +151,8 @@ class ParameterDatabase:
                 self._database = db
         except FileNotFoundError: 
             self._database = []
+
+
 
 
 def main():

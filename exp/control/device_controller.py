@@ -7,7 +7,7 @@ _log = logging.getLogger(__name__)
 class DeviceController:
     def __init__(self, sequencer):
         self._sequencer = sequencer
-        self._log = _log
+        self._logger = sequencer._logger
 
         self.device_by_class = {}
         self.ad9910_sw_devices = []
@@ -17,7 +17,7 @@ class DeviceController:
         self.ttl_output_only_devices = []
         self.spi_devices = []
         self.zotino_devices = []
-        self._channels = {}
+        self._device_names = {}
 
         self.cache_mapping = {
             'ad9910': self.ad9910_sw_devices,
@@ -28,7 +28,6 @@ class DeviceController:
             'zotino': self.zotino_devices,
         }
 
-        self.setup_devices()
         self._upload_channel_names()
         
         self.dds_attrs = ('freq', 'amp', 'phase')
@@ -36,21 +35,34 @@ class DeviceController:
 
     def _upload_channel_names(self): 
         try: 
-            with open("control/channel_names.json") as f:
+            with open("control/device_names.json") as f:
                 d = json.load(f)
-                for k in d.keys(): 
-                    self._channels[d.get(k).get('name')] = \
-                        self.get_device_reference(k)
+                for k,v in d.items(): 
+                    self._device_names.setdefault(v, k)
         except FileNotFoundError: 
-            print("File 'control/channel_names.json' does not exist.")
+            print("File 'control/device_names.json' does not exist.")
 
     def _setattr_all_devices(self):
         for device_name, device_attrs in self._sequencer.get_device_db().items():
-            return_val = self.setattr_device(device_name)
+            return_val = self._setattr_device(device_name)
             if return_val:
                 device_class = device_attrs.get('class')
                 self.device_by_class.setdefault(
                     device_class, []).append(device_name)
+                
+    def _setsetattr_single_device(self, dev_name): 
+        device_attrs = self._sequencer.get_device_db().get(dev_name)
+        device_class = device_attrs.get('class')
+        self.device_by_class.setdefault(\
+            device_class, []).append(dev_name)
+
+    def _setattr_device(self, dev_name:str) -> bool:
+        if self.check_valid_device(dev_name) and not hasattr(self._sequencer, dev_name):
+            self._sequencer.setattr_device(dev_name)
+            return True
+        else:
+            self._logger.warning(f'invalid device {dev_name}')
+            return False
 
     def _track_devices_by_class(self):
         for device_class, device_names in self.device_by_class.items():
@@ -58,6 +70,12 @@ class DeviceController:
                 for k, v in self.cache_mapping.items():
                     if k == device_class.lower():
                         v.append(self.get_device_reference(d))
+
+    def register_device(self, dev_name): 
+        name = self.device(dev_name)
+        return_val = self._setattr_device(name)
+        if return_val: 
+            self._setsetattr_single_device(name)
 
     def check_valid_device(self, name):
         for device_name, device_attrs in \
@@ -73,23 +91,15 @@ class DeviceController:
                 return True
         return False
 
-    def channel(self, name): 
-        return self._channels[name]
+    def device(self, name): 
+        return self._device_names[name]
 
     def get_device_reference(self, name):
         return eval(f'self._sequencer.{name}')
 
-    def setattr_device(self, name):
-        if self.check_valid_device(name):
-            self._sequencer.setattr_device(name)
-            return True
-        else:
-            self._log.info(f'Invalid device {name}')
-            return False
-
     def setup_devices(self):
-        self._sequencer.setattr_device('core')
-        self._setattr_all_devices()
+        self.register_device('core')
+        self._sequencer.setattr_device('scheduler')
         self._track_devices_by_class()
 
     @kernel

@@ -1,44 +1,45 @@
-from artiq.experiment import *
+from control.time_scanning import ExpScaffold 
+from artiq.experiment import NumberValue, StringValue, kernel, parallel
 from datetime import datetime as dt
-from device_controller import DeviceController
 import numpy as np
 
 
-class PmtCounter(EnvExperiment):
-    def build(self):
-        self.dc = DeviceController(self)
+class PmtCounter(ExpScaffold):
+    def exp_devices(self): 
+        self.dc.register_device('PMT')
 
-        self.setattr_argument(f'exp_per_point', 
-                              NumberValue(default=100, type="int", precision=0, scale=1, step=10))
-        self.setattr_argument(f'readout_time', 
+    def exp_parameters(self):
+        self.pdb.register_param(f'shots_per_point',
+                              NumberValue(default=100, type="int", precision=0, scale=1))
+        self.pdb.register_param(f'readout_time', 
                               NumberValue(default=1, unit='ms'))
-        self.setattr_argument(f'readout_threshold', 
+        self.pdb.register_param(f'readout_threshold', 
                               StringValue())
-        self.setattr_argument(f'readout_mode', 
-                              StringValue())  
+        self.pdb.register_param(f'readout_mode', 
+                              StringValue()) 
         
-    def prepare(self): 
-        self.set_dataset("photon_count_distribution", 
-                         np.full(self.exp_per_point, np.nan), broadcast=True)
-
-    def run(self):
-        self.core.reset()
-
-        # TODO FIX THIS 
-        for i in range(self.exp_per_point):
-            photon_count = self._get_photon_count()
-            self.mutate_dataset("photon_count_distribution", i, photon_count)
+    @kernel
+    def sequence(self, scan_value: float) -> int:
+        photon_count = self._get_photon_count()
+        return photon_count
+        # self.mutate_dataset("photon_count_distribution", i, photon_count)
 
     @kernel
     def _get_photon_count(self):
         self.core.break_realtime()
         meas_time = self.readout_time
         # delay(1*ms)
-        edgedetect=self.ttl0.gate_rising(meas_time)
+        edgedetect=self.dc.device('PMT').gate_rising(meas_time)
         # delay(1*ms)
-        photon_count = self.ttl0.count(edgedetect)
+        photon_count = self.dc.device('PMT').count(edgedetect)
         return photon_count
 
+
+
+
+    def prepare(self): 
+        self.set_dataset("photon_count_distribution", 
+                         np.full(self.exp_per_point, np.nan), broadcast=True)
     def analyze(self):
         # Write the samples to a text file
         n_photons_dataset = self.get_dataset("photon_count_distribution")
@@ -87,3 +88,48 @@ class PmtCounter(EnvExperiment):
             total_counts = [total_counts]
 
         return excited_percentage
+    
+
+from control.time_scanning import ExpScaffold 
+
+class RepumpD(ExpScaffold):
+    def exp_devices(self): 
+        self.dc.register_device('dds854')
+        self.dc.register_device('dds866')
+
+    def exp_parameters(self):
+        self.pdb.register_param(f'freq_866',
+                              NumberValue(default=80, unit='MHz'))
+        self.pdb.register_param(f'att_856',
+                              NumberValue(default=0, unit='db'))
+        self.pdb.register_param(f'duration_866', 
+                              NumberValue(default=0, unit='ms'))
+        self.pdb.register_param(f'freq_866', 
+                              NumberValue(default=80, unit='MHz'))
+        self.pdb.register_param(f'att_866', 
+                              NumberValue(default=0, unit='db'))
+        self.pdb.register_param(f'duration_866', 
+                              NumberValue(default=0, unit='ms'))
+        
+    @kernel
+    def sequence(self, scan_value: float) -> int:
+        self.core.break_realtime()
+        with parallel:
+            self.dc.device['dds_854'].sw.pulse(self.duration_854)
+            self.dc.device['dds_866'].sw.pulse(self.duration_866)
+
+
+
+
+from control.time_scanning import ExpScaffold 
+
+class ReadOut(ExpScaffold):
+    def exp_sequences(self):
+        self.register_sequence(RepumpD(self))
+        self.register_sequence(PmtCounter(self))
+
+    @kernel
+    def sequence(self, scan_value: float) -> int:
+        with parallel: 
+            self.sequence['RepumpD'].sequence()
+            self.sequence['PmtCounter'].sequence()    
