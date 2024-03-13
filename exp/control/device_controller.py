@@ -1,8 +1,5 @@
-from artiq.experiment import *
-import logging
+from artiq.experiment import kernel
 import json
-
-_log = logging.getLogger(__name__)
 
 class DeviceController:
     def __init__(self, sequencer):
@@ -103,10 +100,7 @@ class DeviceController:
         self._track_devices_by_class()
 
     @kernel
-    def init_DDS(self, name, attrs):
-        _log.info(name, attrs)
+    def initialize_DDS(self, name, attrs):
+        self._logger.debug(f'initialize_DDS() {name}, {attrs}')
         name.init()
-        name.set_frequency(attrs[0])
-        name.set_amplitude(attrs[1])
-        if len(attrs) == 3:
-            name.set_phase(attrs[-1])
+        name.set()

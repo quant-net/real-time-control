@@ -9,7 +9,6 @@ class Paused(Exception):
 class Scan(HasEnvironment):
     # Public Arguments
     enable_pausing = True
-    enable_mutating = True
     enable_reporting = True
             
     # Private Arguments  
@@ -53,12 +52,12 @@ class Scan(HasEnvironment):
         #if self.enable_reporting: 
         #    self.report(location='bottom')
             
-        self._logger.debug('calling run_before_scan()')
-        self.run_before_scan()
-        
         if not (hasattr(self, 'scheduler')): 
             raise NotImplementedError('The scan has no scheduler attribute. \
                 Call super().build() in the build reimplementation.')
+            
+        self._logger.debug('calling run_before_scan()')
+        self.run_before_scan()
 
     def _init_data_storage(self): 
         self._data = np.array([
@@ -66,13 +65,15 @@ class Scan(HasEnvironment):
         for i in range(self.n_scan_values)], dtype=np.int32)
 
     @portable
-    def _run_scan_values(self, resume=False):
-        self._logger.debug('_run_scan_values()')
+    def _run_scan_values(self):
         n_scan_values = self.n_scan_values 
         scan_values = self._scan_values
         n_shots = self.n_shots
 
-        try: 
+        # Callback
+        self.initialize_devices()
+
+        try:
             while self._idx_scan < n_scan_values: 
                 current_scan_value = scan_values[self._idx_scan]
                 self._run_single_scan_value(current_scan_value, n_shots)
@@ -83,6 +84,7 @@ class Scan(HasEnvironment):
             self._paused = True
         
         finally: 
+            # Callback
             self.cleanup()
 
     @portable
@@ -90,14 +92,24 @@ class Scan(HasEnvironment):
         if self.enable_pausing: 
             if self.scheduler.check_pause(): 
                 raise Paused
+
+        # Callback            
+        self.set_devices_before_scan_value(self._idx_scan, scan_value)
+        self.run_before_scan_value(self._idx_scan, scan_value)
+
+        # n_shots loop of sequence()
+        for n in n_shots: 
+            # Callback
+            self.run_before_shot(self._idx_scan, scan_value, n)
             
-        for idx_shot in n_shots: 
-            count = self.run_sequence(scan_value)
-            self._data[self._idx_scan][idx_shot] = count 
+            # Run the experiment described by sequence()
+            self.sequence(self._idx_scan, scan_value, n)
             
-        if self.enable_mutating: 
-            #Save data 
-            pass
+            # Callback
+            self.run_before_shot(self._idx_scan, scan_value, n)
+        
+        # Callback 
+        self.run_after_scan_value(self._idx_scan, scan_value)
 
     def _yield(self): 
         try: 
@@ -137,7 +149,7 @@ class Scan(HasEnvironment):
             self._logger.debug(f'starting scan at (idx_scan, idx_shot) = {self._idx_scan}, {self._idx_shot}')
 
         self._logger.debug('running core scan...')
-        self._run_scan_values(resume)   
+        self._run_scan_values()   
         self._logger.debug('scan completed')
         
         if self._paused:
@@ -145,11 +157,7 @@ class Scan(HasEnvironment):
             return 
         
         # Callback
-        self._logger.debug('calling run_after_scan()')
         self.run_after_scan()
-        
-    def scan_parameter(self, n_shots): 
-        pass
             
     def report(self): 
         pass
@@ -158,31 +166,83 @@ class Scan(HasEnvironment):
         raise NotImplementedError('Scan_values() method must be implemented.')
     
     # Callback Methods ***********************************
-         
-    @portable
-    def run_sequence(self, scan_value): 
-        return self.sequence(scan_value)
+    def run_before_scan(self):
+        ''' Callback Function
+        Runs during initialization, after scan values have been loaded.
+        ''' 
+        pass
     
     @portable
-    def sequence(self, scan_value: float) -> int: 
+    def initialize_devices(self): 
+        """ Callback function
+        Runs before the measurements start, after scan values have been loaded. 
+        Used to initialize the core device.
+        """
+        pass
+    
+    @portable
+    def run_before_scan_value(self, idx_scan_value, scan_value):
+        ''' Callback Function
+        Runs during the scan loop at the start of each scan value.
+        '''
+        pass 
+        
+    @portable
+    def set_devices_before_scan_value(self, idx_scan_value, scan_value):
+        ''' Callback Function
+        Set device values (e.g. DDS frequencies) at the start of a scan value
+        before the measure() method is repeated in loop.
+        Runs during the scan loop at the start of each scan value.
+        '''
+        pass 
+    
+    @portable
+    def run_before_shot(self, idx_scan_value, scan_value, idx_shot):
+        ''' Callback Function
+        Runs during the shot loop at the start of each shot.
+        '''
+        pass 
+    
+    @portable
+    def sequence(self, idx_scan_value, scan_value, idx_shot):
+        ''' Callback Function 
+        Description of the experimental sequence. 
+        '''
         raise NotImplementedError('Sequence() method must be implemented.')
-    
-    def run_before_scan(self): 
+
+    @portable
+    def run_after_shot(self, idx_scan_value, scan_value, idx_shot):
+        ''' Callback Function
+        Runs during the shot loop at the end of each shot.
+        '''
+        pass 
+
+    @portable
+    def run_after_scan_value(self, idx_scan_value, scan_value):
+        ''' Callback Function
+        Runs in loop, after a scan value has completed.
+        ''' 
         pass
 
+    @portable
     def run_after_scan(self):
+        ''' Callback Function
+        Runs in run, after scan completed.
+        ''' 
         pass
 
     @portable 
-    def cleanup(self): 
+    def cleanup(self):
+        ''' Callback Function 
+        Meant to perform cleanup on the core device after a scan completes.  
+        For example, resetting DDS frequencies or DAC values that have changed during the scan back to
+        their appropriate default values.
+        Called after the scan has completed.
+        ''' 
         pass
-
-    @portable
-    def set_scan_values(self, idx_point, point): 
-        pass
-        
-
-        
+    
+    
+    
 
 from control.device_controller import DeviceController
 from control.parameter_database import ParameterDatabase
@@ -226,6 +286,9 @@ class ExpScaffold(Scan):
                             'if this this instance is meant to be an experiment.')
         return self.pdb.get_param_reference()
     
+    @kernel
+    def initialize_devices(self):
+        self.core.reset()
 
     def register_sequence(self, sequence): 
         if not isinstance(sequence, ExpScaffold): 
