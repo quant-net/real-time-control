@@ -1,34 +1,41 @@
-from control.time_scanning import ExpScaffold 
+from time_scanning import ExpScaffold 
 from artiq.experiment import NumberValue, StringValue, EnumerationValue, kernel, parallel
 from datetime import datetime as dt
 import numpy as np
 
 
-class PmtCounter(ExpScaffold):    
+from artiq.experiment import EnvExperiment
+
+class PmtCounter(ExpScaffold, EnvExperiment):    
     def exp_devices(self): 
         self.dc.register_device('PMT')
 
     def exp_parameters(self):
         self.pdb.register_param('shots_per_point',
                               NumberValue(default=100, type="int", 
-                                          precision=0, scale=1, min=1))
+                                          precision=0, scale=1, 
+                                          step=1, min=1))
         self.pdb.register_param('readout_time', 
                               NumberValue(default=1, unit='ms'))
         self.pdb.register_param('readout_threshold', 
-                              StringValue())
+                              StringValue('0'))
         self.pdb.register_param('readout_mode', 
                               EnumerationValue([
                                   'pmt_states',
                                   'pmt_parity',
                                   'pmt_excitation',
                                   'pmt_total_counts'
-                              ])) 
-    
+                              ], default='pmt_excitation')) 
+        
+    def exp_scan_parameters(self):
+        self.pdb.register_scan_param('test', 0,1,1)
+        self.pdb.select_scan_param('test')
+
     def run_before_scan(self):
         self.set_dataset('photon_counts', 
                          np.array([
                                 [
-                                    np.int32(0) for _ in range(self.shot_per_point)
+                                    np.int32(0) for _ in range(self.shots_per_point)
                                 ] for _ in range(self.n_scan_values)
                             ], dtype=np.int32), 
                          broadcast=True, archive=False)
@@ -57,6 +64,10 @@ class PmtCounter(ExpScaffold):
         finally: 
             results = self._pmt_counts_analysis(readouts)
             self.mutate_dataset('pmt_results', (idx_scan_value, idx_scan_value+1), results)
+
+        print('risultatoni: ')
+        print(self.get_dataset('photon_counts'))
+        print(self.get_dataset('pmt_results'))
 
     @kernel
     def sequence(self, idx_scan_value, scan_value, idx_shot):
@@ -126,53 +137,19 @@ class PmtCounter(ExpScaffold):
 
 
 
-from control.time_scanning import ExpScaffold 
-
-class RepumpD(ExpScaffold):
-    def exp_devices(self): 
-        self.dc.register_device('dds854')
-        self.dc.register_device('dds866')
-
-    def exp_parameters(self):
-        self.pdb.register_param('freq_866',
-                              NumberValue(default=80, unit='MHz'))
-        self.pdb.register_param('att_856',
-                              NumberValue(default=0, unit='db'))
-        self.pdb.register_param('duration_866', 
-                              NumberValue(default=0, unit='ms'))
-        self.pdb.register_param('freq_866', 
-                              NumberValue(default=80, unit='MHz'))
-        self.pdb.register_param('att_866', 
-                              NumberValue(default=0, unit='db'))
-        self.pdb.register_param('duration_866', 
-                              NumberValue(default=0, unit='ms'))
-    
-    @kernel
-    def set_devices_before_scan_value(self, _):
-        self.core.break_realtime()
-        self.dc.init_DDS()
-        # TODO 
-        # Implement this 
-        
-    @kernel
-    def sequence(self, _):
-        self.core.break_realtime()
-        with parallel:
-            self.dc.device['dds_854'].sw.pulse(self.duration_854)
-            self.dc.device['dds_866'].sw.pulse(self.duration_866)
 
 
 
 
-from control.time_scanning import ExpScaffold 
+# from control.time_scanning import ExpScaffold 
 
-class ReadOut(ExpScaffold):
-    def exp_sequences(self):
-        self.register_sequence(RepumpD(self))
-        self.register_sequence(PmtCounter(self))
+# class ReadOut(ExpScaffold):
+#     def exp_sequences(self):
+#         self.register_sequence(RepumpD(self))
+#         self.register_sequence(PmtCounter(self))
 
-    @kernel
-    def sequence(self, _):
-        with parallel: 
-            self.sequence['RepumpD'].sequence()
-            self.sequence['PmtCounter'].sequence()
+#     @kernel
+#     def sequence(self, _):
+#         with parallel: 
+#             self.sequence['RepumpD'].sequence()
+#             self.sequence['PmtCounter'].sequence()

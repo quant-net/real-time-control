@@ -32,7 +32,7 @@ class DeviceController:
 
     def _upload_channel_names(self): 
         try: 
-            with open("control/device_names.json") as f:
+            with open("/home/quant-net/Documents/artiq/real-time-control/exp/control/device_names.json") as f:
                 d = json.load(f)
                 for k,v in d.items(): 
                     self._device_names.setdefault(v, k)
@@ -66,7 +66,7 @@ class DeviceController:
             for d in device_names:
                 for k, v in self.cache_mapping.items():
                     if k == device_class.lower():
-                        v.append(self.get_device_reference(d))
+                        v.append(eval(f'self._sequencer.{d}'))
 
     def register_device(self, dev_name): 
         name = self.device(dev_name)
@@ -93,14 +93,18 @@ class DeviceController:
 
     def get_device_reference(self, name):
         return eval(f'self._sequencer.{name}')
+        # self._logger.debug(name)
+        # self._logger.debug(self.device(name))
+        # self._logger.debug(self.device_by_class)
+        # return self.device_by_class[self.device(name)]
 
     def setup_devices(self):
-        self.register_device('core')
+        self._sequencer.setattr_device('core')
         self._sequencer.setattr_device('scheduler')
         self._track_devices_by_class()
 
     @kernel
-    def initialize_DDS(self, name, attrs):
-        self._logger.debug(f'initialize_DDS() {name}, {attrs}')
-        name.init()
-        name.set()
+    def initialize_DDS(self, name):
+        dev = self.get_device_reference(name)
+        dev.init()
+        dev.set()

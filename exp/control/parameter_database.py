@@ -1,42 +1,41 @@
 from dataclasses import dataclass, asdict, is_dataclass
 from json import dump, load, JSONEncoder, JSONDecoder
 from artiq.experiment import ScanObject
-from artiq.language.scan import Scannable
+from artiq.language.scan import RangeScan, Scannable
 from typing import Optional
 from random import Random
-from numpy import linspace
+from numpy import ceil
 
-class StepScan(ScanObject): 
-    def __init__(self, start, stop, step, randomize=False, seed=None):
-        super.__init__()
-        self.start = start
-        self.stop = stop
-        self.step = step
-        self.randomize = randomize
-        self.seed = seed
+# class StepScan(ScanObject): 
+#     def __init__(self, start, stop, step, randomize=False, seed=None):
+#         self.start = start
+#         self.stop = stop
+#         self.step = step
+#         self.randomize = randomize
+#         self.seed = seed
 
-        if step == 0: 
-            self.sequence = []
-        else: 
-            n = (stop-start)/(step+1)
-            self.sequence = list(linspace(start, stop, num=n, endpoint=True))
+#         if step == 0: 
+#             self.sequence = []
+#         else: 
+#             n = int(ceil((stop-start)/step)) # Can be negative
+#             self.sequence = list([start + i*step for i in range(abs(n))])
 
-        if randomize: 
-            Random(seed).shuffle(self.sequence)
+#         if randomize: 
+#             Random(seed).shuffle(self.sequence)
 
-    def __iter__(self):
-        return iter(self.sequence)
+#     def __iter__(self):
+#         return iter(self.sequence)
     
-    def __len__(self):
-        return len(self.sequence)
+#     def __len__(self):
+#         return len(self.sequence)
 
-    def describe(self):
-        return {'ty': 'StepScan',
-                'start': self.start, 
-                'stop': self.stop, 
-                'step': self.step, 
-                'randomize': self.randomize, 
-                'seed': self.seed}
+#     def describe(self):
+#         return {'ty': 'StepScan',
+#                 'start': self.start, 
+#                 'stop': self.stop, 
+#                 'step': self.step, 
+#                 'randomize': self.randomize, 
+#                 'seed': self.seed}
 
 
 class ParamNotDefined(Exception): 
@@ -82,56 +81,58 @@ class ParameterDatabase:
 
     def register_param(self, key, processor=None, show='auto'):
         # Check if the parameter already exist
-        if show == 'auto' and self._sequencer.hasattr(self, key)\
-            and self._sequencer.getattr(self, key) is not None: 
+        if show == 'auto' and getattr(self._sequencer, key, None) is not None: 
             return 
         if show is False:
             self._sequencer._hidden_arguments[key] = True
             return 
-        if self._sequencer.hasattr(self, key) or\
-            (self._sequencer.hasattr(self, key) and\
-            self._sequencer.getattr(self, key) is not None):
+        if hasattr(self._sequencer, key) or\
+            (hasattr(self._sequencer, key) and\
+            getattr(self._sequencer, key) is not None):
             return 
         
-        self._sequencer.setattr_argument(key, processor, self._name)
+        self._sequencer.setattr_argument(key, processor, group=self._sequencer._name)
         self._registered_params.append(key)
 
         # Assign the value stored in the database 
         param = self.get_param(key)
         if param is None:
-            p = Parameter(key, processor.default_value)  
-            self._database.append(p)
+            pass 
+            # TODO 
+            # Non funziona per liste di parametri come nel caso di uno scannable parameter 
+            # p = Parameter(key, processor.default_value)  
+            # self._database.append(p)
         else: 
             setattr(self._sequencer, key, param.value())
 
-    def register_scan_param(self, key, start, stop, step, *, group='', show='auto', 
+    def register_scan_param(self, key, start, stop, npoints, *, show='auto', 
                             randomize=False, seed=None, min=None, max=None, 
                             interface_step=None, unit="", scale=None, precision=2):
             self.register_param(
                 key,
                 Scannable(
-                    default=StepScan(
+                    default=RangeScan(
                         start=start, 
                         stop=stop, 
-                        step=step,
+                        npoints=npoints,
                         randomize=randomize,
                         seed=seed), 
-                    min=min,
-                    max=max,
-                    interface_step=interface_step,
+                    global_min=min,
+                    global_max=max,
+                    global_step=interface_step,
                     unit=unit,
                     scale=scale, 
                     precision=precision),
-                group=group, 
                 show=show)
 
     def select_scan_param(self, key): 
-        param = self.get_param(key)
-        if param is None:
-            raise ParamNotDefined(key)
-        else: 
-            self._sequencer._scan_param_key = key
-    
+        # TODO 
+        # Fixa questa functione. Non va se non ho salvato il parametro nel database... 
+        # param = self.get_param(key)
+        # if param is None:
+        #     raise ParamNotDefined(key)
+        # else: 
+        self._sequencer._scan_param_key = key
     
     # def update_param(self, key: str, value: int|float|str) -> None:
     #     p = self.get_param(key)

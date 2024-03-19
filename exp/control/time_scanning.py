@@ -17,17 +17,9 @@ class Scan(HasEnvironment):
     _hidden_arguments = {}
     
     def __init__(self, managers_or_parent, *args, **kwargs): 
-        if self._name is None: 
-            self._name = camel_to_snake(self.__class__.__name__)
+        self._init_name()
+        self._init_logger()    
         
-        if managers_or_parent is not None: 
-            self._logger_name = managers_or_parent._logger_name
-            self._logger = managers_or_parent._logger 
-        else: 
-            if self._logger_name is None: 
-                self._logger_name = f'{self._name}_logger'
-                self.create_logger() 
-            
         self._paused = False 
         self._terminated = False
         self._data= []
@@ -40,8 +32,18 @@ class Scan(HasEnvironment):
 
         super().__init__(managers_or_parent, *args, **kwargs)
 
+    def _init_name(self):
+        if self._name is None: 
+            self._name = camel_to_snake(self.__class__.__name__)
+    
+    def _init_logger(self): 
+        if self._logger_name is None: 
+            self._logger_name = self._name
+        self.create_logger() 
+
+
     def _initialize_scan(self, resume):
-        self._logger().debug('_inizialize_scan()')
+        self._logger.debug('_inizialize_scan()')
         self._paused = False 
         
         if not resume: 
@@ -69,12 +71,14 @@ class Scan(HasEnvironment):
         n_scan_values = self.n_scan_values 
         scan_values = self._scan_values
         n_shots = self.n_shots
+        if n_shots == 0 or n_shots == None: 
+            n_shots = 1
 
         # Callback
         self.initialize_devices()
 
         try:
-            while self._idx_scan < n_scan_values: 
+            while self._idx_scan < n_scan_values:                 
                 current_scan_value = scan_values[self._idx_scan]
                 self._run_single_scan_value(current_scan_value, n_shots)
                 self._idx_scan += 1
@@ -89,7 +93,7 @@ class Scan(HasEnvironment):
 
     @portable
     def _run_single_scan_value(self, scan_value, n_shots): 
-        if self.enable_pausing: 
+        if self.enable_pausing:
             if self.scheduler.check_pause(): 
                 raise Paused
 
@@ -98,10 +102,10 @@ class Scan(HasEnvironment):
         self.run_before_scan_value(self._idx_scan, scan_value)
 
         # n_shots loop of sequence()
-        for n in n_shots: 
+        for n in range(n_shots): 
             # Callback
             self.run_before_shot(self._idx_scan, scan_value, n)
-            
+
             # Run the experiment described by sequence()
             self.sequence(self._idx_scan, scan_value, n)
             
@@ -137,16 +141,17 @@ class Scan(HasEnvironment):
         self.setattr_device('core')
 
     def create_logger(self): 
+        print('asd')
         import logging
-        self._logger = logging.getLogger(self._logger_name)
+        self._logger = logging.getLogger(self._name)
 
     def run(self, resume=False): 
         self._initialize_scan(resume)
 
         if resume: 
-            self._logger.debug(f'resuming scan at (idx_scan, idx_shot) = {self._idx_scan}, {self._idx_shot}')
+            self._logger.debug(f'resuming scan at idx_scan = {self._idx_scan}')
         else: 
-            self._logger.debug(f'starting scan at (idx_scan, idx_shot) = {self._idx_scan}, {self._idx_shot}')
+            self._logger.debug(f'starting scan at idx_scan = {self._idx_scan}')
 
         self._logger.debug('running core scan...')
         self._run_scan_values()   
@@ -244,32 +249,46 @@ class Scan(HasEnvironment):
     
     
 
-from control.device_controller import DeviceController
-from control.parameter_database import ParameterDatabase
-from control.utils import camel_to_snake
+from device_controller import DeviceController
+from parameter_database import ParameterDatabase
+from utils import camel_to_snake
+from artiq.master.worker_db import DatasetManager
 
 class ExpScaffold(Scan):
-    def __init__(self, managers_or_parent, *args, **kwargs): 
-        # This is not a standalone sequence
-        if managers_or_parent is not None:
-            self.pdb = managers_or_parent.pdb
-            self.dc = managers_or_parent.dc
-            self.sequences = managers_or_parent.sequences
+    def __init__(self, managers_or_parent, *args, **kwargs):
+        # TODO mangers_or_parent e' una tuple di roba!
+        print('asd')
+        print(managers_or_parent)
+        print(len(managers_or_parent))
+        print(managers_or_parent.__class__)
+        print(managers_or_parent is None)
+        print(self._name)
+        print('asd')
 
-        # This is a standalone sequence        
-        else:  
-            self.pdb = ParameterDatabase(self)
-            self.dc = DeviceController(self)
-            self.sequences = {}
+        # # This is not a standalone sequence
+        # if managers_or_parent is not None:
+        #     self.pdb = managers_or_parent.pdb
+        #     self.dc = managers_or_parent.dc
+        #     self.sequences = managers_or_parent.sequences
 
+        # # This is a standalone sequence        
+        # else:  
+        
+        self._init_name()
+        self._init_logger()
+        self.pdb = ParameterDatabase(self)
+        self.dc = DeviceController(self)
+        self.sequences = {}
         super().__init__(managers_or_parent, *args, **kwargs) 
 
     def _load_scan_values(self):
-        if self._scan_values is None:
+        if getattr(self, '_scan_values', None) is None:
             try: 
                 scan_values = list(self.scan_values())
             except NameError: 
-                return
+                self._logger.info('no scanning parameter defined')
+                self._scan_values = []
+                return 
         else: 
             scan_values = list(self._scan_values)
             
@@ -284,7 +303,7 @@ class ExpScaffold(Scan):
             raise NameError('Scan_param_key is not defined. '  
                             'Call pdb.select_scan_param(key) in exp_scan_parameters() '
                             'if this this instance is meant to be an experiment.')
-        return self.pdb.get_param_reference()
+        return self.pdb.get_param_reference(self._scan_param_key)
     
     @kernel
     def initialize_devices(self):
@@ -306,7 +325,7 @@ class ExpScaffold(Scan):
     def build(self, **kwargs): 
         self._build()
         self.dc.setup_devices()
-        super().build(self, **kwargs)
+        super().build(**kwargs)
 
     def _build(self):
         # callbacks
