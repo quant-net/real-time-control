@@ -55,7 +55,7 @@ class Scan(HasEnvironment):
         #    self.report(location='bottom')      
 
         if not resume: 
-            self.dataset.init_datasets(1,1,1)
+            pass
         
         if resume: 
             # TODO
@@ -360,11 +360,6 @@ class ExpScaffold(Scan):
     def build(self, **kwargs): 
         # TODO FIX THIS
         self.dataset = ScanModel(self)
-        self.nrepeats = self.n_shots
-        self.nbins = 10
-        self.npasses = 1 
-        self._dim = 1
-        self.dataset.attach(self)
 
         self._build()
         self.dc.setup_devices()

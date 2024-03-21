@@ -1,9 +1,7 @@
-from artiq.language.environment import NoDefault, HasEnvironment
 import numpy as np
 import logging
 
-
-class Model(HasEnvironment):
+class Model():
     namespace = ""
     mirror_namespace = "current"
     mirror = False              #: Set to True to enable dataset mirroring or False to disable dataset mirroring.
@@ -14,9 +12,13 @@ class Model(HasEnvironment):
     persist = True              #: If true the default behavior is to persist datasets when they are created.
     save = True                 #: If true the default behavior is to archive datasets to the hdf5 file when they are created.
     default_fallback = False
+    
+    def __init__(self, has_env_instance, **kwargs): 
+        self._env = has_env_instance
+        self._init(kwargs)
 
-    def build(self, bind=True, **kwargs):
-        """Build the model.
+    def _init(self, bind=True, **kwargs):
+        """Initialize the model.
 
         :param namespace: Tokened namespace of the model.  All dataset keys passed to get(), set(),
                           mutate(), and exists() are prefixed with the namespace.
@@ -28,8 +30,8 @@ class Model(HasEnvironment):
                        be disabled by setting model.mirror = False after model is built.
         """
         self.__dict__.update(kwargs)
-        if not hasattr(self, 'logger'):
-            self.logger = logging.getLogger('Model')
+        if not hasattr(self, '_logger'):
+            self._logger = logging.getLogger('model')
 
         self._namespace = self.namespace
         self._mirror_namespace = self.mirror_namespace
@@ -37,8 +39,7 @@ class Model(HasEnvironment):
         if bind:
             self.bind()
 
-    # --- namespace binding methods
-
+    # Namespace binding methods
     def bind(self, **kwargs):
         """ Map the namespace and mirror namespace from the model's current attribute values
         and bind all future dataset access to those namespaces"""
@@ -55,7 +56,6 @@ class Model(HasEnvironment):
         Example: model.build_namespace("raman.%temp.%transition") will return "raman.m1_rsb"
         if model.transition is set to "m1_rsb" but model.temp does not exist.
         """
-
         s = namespace.split('/')
         _namespace = []
         for key in s[0].split('.'):
@@ -104,7 +104,7 @@ class Model(HasEnvironment):
         is useful when using methods like mutate() which updates the local variable with values as the associated
         dataset is mutated.
 
-        :param key: The datsaet key.  This key will be prefixed with the namespace automatically
+        :param key: The dataset key.  This key will be prefixed with the namespace automatically
         :type key: String
         :param shape: The shape of the data.  See numpy.full.
         :type shape: Integer or tuple
@@ -136,7 +136,7 @@ class Model(HasEnvironment):
             varname = key
 
         # the initialized value
-        if shape is not 0:
+        if shape != 0:
             value = np.full(shape, fill_value, dtype)
         else:
             value = fill_value
