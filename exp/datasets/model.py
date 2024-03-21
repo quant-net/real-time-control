@@ -128,7 +128,6 @@ class Model():
                        namespace and mirror namespace, set to 'main' to set only the dataset under the model namespace,
                        set to 'mirror' to set only the dataset under the mirror namespace.
         :type which: String
-
         """
 
         # default variable name to key
@@ -261,7 +260,7 @@ class Model():
             # display warning when dataset does not exist as opposed to halting execution
             if warn is True:
                 val = None
-                self.logger.warning('Dataset {} does not exist.  Returning None for dataset.'.format(err))
+                self._logger.warning('Dataset {} does not exist.  Returning None for dataset.'.format(err))
             elif warn != 'silent':
                 raise
         return val
