@@ -1,4 +1,4 @@
-from artiq.experiment import HasEnvironment, TerminationRequested, portable, kernel
+from artiq.experiment import HasEnvironment, TerminationRequested, portable, kernel, rpc
 import numpy as np
 
 
@@ -17,19 +17,20 @@ class Scan(HasEnvironment):
     _hidden_arguments = {}
     
     def __init__(self, managers_or_parent, *args, **kwargs): 
-        self._init_name()
-        self._init_logger()    
-        
-        self._paused = False 
-        self._terminated = False
-        self._data= []
-        
-        self._idx_scan = np.int32(0)
-        self._scan_param_key = None
+        # Save parent class
+        if not isinstance(managers_or_parent, tuple): 
+            self.parent = managers_or_parent
 
-        self.n_scan_values = 0
-        self.n_shots = 0
+        # Callback
+        self.init_experiment()
 
+        print('*******')
+        print(managers_or_parent)
+        print(self._name)
+        print(self._logger_name)
+        print('******')
+
+        # This also calls build()
         super().__init__(managers_or_parent, *args, **kwargs)
 
     def _init_name(self):
@@ -41,46 +42,56 @@ class Scan(HasEnvironment):
             self._logger_name = self._name
         self.create_logger() 
 
-
     def _initialize_scan(self, resume):
-        self._logger.debug('_inizialize_scan()')
+        self._logger.info('inizializing scan')
         self._paused = False 
         
         if not resume: 
             self._load_scan_values()
-            self._logger.debug('loaded scan values')
+            self._logger.info('loaded scan values')
             self._init_data_storage()
             
         #if self.enable_reporting: 
-        #    self.report(location='bottom')
-            
-        if not (hasattr(self, 'scheduler')): 
+        #    self.report(location='bottom')      
+
+        if not resume: 
+            self.dataset.init_datasets(1,1,1)
+        
+        if resume: 
+            # TODO
+            pass
+
+        if not hasattr(self, 'scheduler'): 
             raise NotImplementedError('The scan has no scheduler attribute. \
                 Call super().build() in the build reimplementation.')
-            
-        self._logger.debug('calling run_before_scan()')
-        self.run_before_scan()
 
     def _init_data_storage(self): 
         self._data = np.array([
             [np.int32(0) for j in range(self.n_shots)]
         for i in range(self.n_scan_values)], dtype=np.int32)
 
-    @portable
+    @kernel
     def _run_scan_values(self):
         n_scan_values = self.n_scan_values 
         scan_values = self._scan_values
         n_shots = self.n_shots
-        if n_shots == 0 or n_shots == None: 
-            n_shots = 1
 
-        # Callback
+        self.core.break_realtime()
+
+        # Callbacks    
         self.initialize_devices()
+        self._logger.info('devices initialized')
+
+        self._logger.info('calling run_before_scan()')
+        self.run_before_scan()
 
         try:
             while self._idx_scan < n_scan_values:                 
                 current_scan_value = scan_values[self._idx_scan]
+                
+                self._logger.info('running _run_single_scan_value()')
                 self._run_single_scan_value(current_scan_value, n_shots)
+                
                 self._idx_scan += 1
             self._idx_scan = 0
             
@@ -91,13 +102,13 @@ class Scan(HasEnvironment):
             # Callback
             self.cleanup()
 
-    @portable
+    @kernel
     def _run_single_scan_value(self, scan_value, n_shots): 
         if self.enable_pausing:
             if self.scheduler.check_pause(): 
                 raise Paused
 
-        # Callback            
+        # Callback 
         self.set_devices_before_scan_value(self._idx_scan, scan_value)
         self.run_before_scan_value(self._idx_scan, scan_value)
 
@@ -107,7 +118,11 @@ class Scan(HasEnvironment):
             self.run_before_shot(self._idx_scan, scan_value, n)
 
             # Run the experiment described by sequence()
-            self.sequence(self._idx_scan, scan_value, n)
+            result = self.sequence(self._idx_scan, scan_value, n)
+
+            # rpc to host to mutate dataset
+            if result: 
+                self.mutate_dataset(self._idx_scan, scan_value, n, result)
             
             # Callback
             self.run_before_shot(self._idx_scan, scan_value, n)
@@ -134,6 +149,18 @@ class Scan(HasEnvironment):
             '_load_scan_values() method must be implemented when deriving from Scan class.')
     
     # Public Methods ********************************************************
+    def init_experiment(self): 
+        '''
+        Called during __init__(), before build()
+        '''
+        self._init_name()
+        self._init_logger()
+        self._paused = False 
+        self._terminated = False
+        self._idx_scan = np.int32(0)
+        self._scan_param_key = None
+        self.n_scan_values = 0
+        self.n_shots = 1
 
     def build(self, **kwargs):
         self.__dict__.update(kwargs)
@@ -141,7 +168,6 @@ class Scan(HasEnvironment):
         self.setattr_device('core')
 
     def create_logger(self): 
-        print('asd')
         import logging
         self._logger = logging.getLogger(self._name)
 
@@ -149,13 +175,13 @@ class Scan(HasEnvironment):
         self._initialize_scan(resume)
 
         if resume: 
-            self._logger.debug(f'resuming scan at idx_scan = {self._idx_scan}')
+            self._logger.info(f'resuming scan at idx_scan = {self._idx_scan}')
         else: 
-            self._logger.debug(f'starting scan at idx_scan = {self._idx_scan}')
+            self._logger.info(f'starting scan')
 
-        self._logger.debug('running core scan...')
+        self._logger.info('running core scan...')
         self._run_scan_values()   
-        self._logger.debug('scan completed')
+        self._logger.info('scan completed')
         
         if self._paused:
             self._yield()
@@ -170,21 +196,38 @@ class Scan(HasEnvironment):
     def scan_values(self): 
         raise NotImplementedError('Scan_values() method must be implemented.')
     
-    # Callback Methods ***********************************
-    def run_before_scan(self):
-        ''' Callback Function
-        Runs during initialization, after scan values have been loaded.
-        ''' 
-        pass
-    
+    # def register_dataset(self, dataset_istance, init_datasets=True):
+    #     ds = {
+    #         'dataset': dataset_istance, 
+    #         'init_datasets': init_datasets,
+    #         'datasets_initialized': False,
+    #         'name': dataset_istance.__class__.__name__  
+    #     }
+
+    #     self._dataset_registry.append(ds)
+
+    @rpc(flags={'async'})
+    def mutate_dataset(self, idx_scan_value, scan_value, idx_shot, result):
+        if hasattr(self, 'dataset'):
+            mean = self.dataset.mutate_datasets(idx_scan_value, scan_value, result)
+            self._mutate_plot(idx_scan_value, scan_value, mean)
+        
+    # Callback Methods ***********************************  
     @portable
     def initialize_devices(self): 
         """ Callback function
-        Runs before the measurements start, after scan values have been loaded. 
-        Used to initialize the core device.
+        Runs during initialization, after scan values have been loaded. 
+        Used to initialize the devices.
+        It has a default behaviour. 
         """
-        pass
     
+    @portable
+    def run_before_scan(self):
+        ''' Callback Function
+        Runs before the measurements start, after scan values have been loaded.
+        ''' 
+        pass
+
     @portable
     def run_before_scan_value(self, idx_scan_value, scan_value):
         ''' Callback Function
@@ -212,6 +255,7 @@ class Scan(HasEnvironment):
     def sequence(self, idx_scan_value, scan_value, idx_shot):
         ''' Callback Function 
         Description of the experimental sequence. 
+        It can return a value to store in the dataset.  
         '''
         raise NotImplementedError('Sequence() method must be implemented.')
 
@@ -247,39 +291,36 @@ class Scan(HasEnvironment):
         pass
     
     
+
+
+
+
+
+
+
     
 
 from device_controller import DeviceController
 from parameter_database import ParameterDatabase
+from datasets.scan_model import ScanModel
 from utils import camel_to_snake
-from artiq.master.worker_db import DatasetManager
 
 class ExpScaffold(Scan):
-    def __init__(self, managers_or_parent, *args, **kwargs):
-        # TODO mangers_or_parent e' una tuple di roba!
-        print('asd')
-        print(managers_or_parent)
-        print(len(managers_or_parent))
-        print(managers_or_parent.__class__)
-        print(managers_or_parent is None)
-        print(self._name)
-        print('asd')
+    def init_experiment(self):
+        if hasattr(self, 'parent'): 
+            parent = getattr(self, 'parent')
+            self.pdb = parent.pdb
+            self.pdb._sequencer = parent
+            self.dc = parent.dc
+            self.dc._sequencer = parent
+            self._logger_name = parent._logger_name
+            self._logger = parent._logger
+            super().init_experiment()
 
-        # # This is not a standalone sequence
-        # if managers_or_parent is not None:
-        #     self.pdb = managers_or_parent.pdb
-        #     self.dc = managers_or_parent.dc
-        #     self.sequences = managers_or_parent.sequences
-
-        # # This is a standalone sequence        
-        # else:  
-        
-        self._init_name()
-        self._init_logger()
-        self.pdb = ParameterDatabase(self)
-        self.dc = DeviceController(self)
-        self.sequences = {}
-        super().__init__(managers_or_parent, *args, **kwargs) 
+        else:
+            super().init_experiment()
+            self.pdb = ParameterDatabase(self)
+            self.dc = DeviceController(self)
 
     def _load_scan_values(self):
         if getattr(self, '_scan_values', None) is None:
@@ -304,42 +345,48 @@ class ExpScaffold(Scan):
                             'Call pdb.select_scan_param(key) in exp_scan_parameters() '
                             'if this this instance is meant to be an experiment.')
         return self.pdb.get_param_reference(self._scan_param_key)
-    
-    @kernel
-    def initialize_devices(self):
-        self.core.reset()
 
     def register_sequence(self, sequence): 
         if not isinstance(sequence, ExpScaffold): 
             raise TypeError(f'Sequence {sequence} must derive from ExpScaffold.') 
-        if sequence._name not in self.sequences.keys(): 
-            self.sequences.setdefault(sequence._name, sequence)
 
-    def sequence(self, sequence): 
-        name = camel_to_snake(sequence)
-        if name in self.sequences:
-            return self.sequences[name]
-        else: 
-            raise AttributeError(f'Sequence {sequence} not registered')
+    # def sequence(self, sequence): 
+    #     name = camel_to_snake(sequence)
+    #     if name in self.sequences:
+    #         return self.sequences[name]
+    #     else: 
+    #         raise AttributeError(f'Sequence {sequence} not registered')
 
     def build(self, **kwargs): 
+        # TODO FIX THIS
+        self.dataset = ScanModel(self)
+        self.nrepeats = self.n_shots
+        self.nbins = 10
+        self.npasses = 1 
+        self._dim = 1
+        self.dataset.attach(self)
+
         self._build()
         self.dc.setup_devices()
         super().build(**kwargs)
 
     def _build(self):
         # callbacks
+        self.call_child_method('_build')
         self.exp_sequences()
         self.exp_devices()
         self.exp_parameters() 
         self.exp_scan_parameters()
-        self.call_child_method('_build')
+
+    @kernel
+    def initialize_devices(self):
+        self.dc.init_DDS()
 
     # Child Methods ******************************************
     def exp_sequences(self):
         '''
         Register here any subsequence
-        Ex. register_sequence(StateReadout())
+        Ex. register_sequence(StateReadout(self))
         '''
         pass
 
@@ -362,5 +409,6 @@ class ExpScaffold(Scan):
         '''
         Register here any scan parameter
         '''
+        self._logger.info('must implement exp_scan_parameters for running sequence()')
         pass
 

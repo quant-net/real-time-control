@@ -79,7 +79,7 @@ class ParameterDatabase:
     def get_param_reference(self, name):
         return eval(f'self._sequencer.{name}')
 
-    def register_param(self, key, processor=None, show='auto'):
+    def register_param(self, key, processor=None, group=None, show='auto'):
         # Check if the parameter already exist
         if show == 'auto' and getattr(self._sequencer, key, None) is not None: 
             return 
@@ -91,7 +91,7 @@ class ParameterDatabase:
             getattr(self._sequencer, key) is not None):
             return 
         
-        self._sequencer.setattr_argument(key, processor, group=self._sequencer._name)
+        self._sequencer.setattr_argument(key, processor, group=group)
         self._registered_params.append(key)
 
         # Assign the value stored in the database 

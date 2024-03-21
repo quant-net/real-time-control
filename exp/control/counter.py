@@ -1,35 +1,33 @@
-from time_scanning import ExpScaffold 
+from control.time_scanning import ExpScaffold 
 from artiq.experiment import NumberValue, StringValue, EnumerationValue, kernel, parallel
 from datetime import datetime as dt
 import numpy as np
 
 
-from artiq.experiment import EnvExperiment
-
-class PmtCounter(ExpScaffold, EnvExperiment):    
+class PmtCounter(ExpScaffold):    
     def exp_devices(self): 
         self.dc.register_device('PMT')
 
     def exp_parameters(self):
         self.pdb.register_param('shots_per_point',
-                              NumberValue(default=100, type="int", 
+                                NumberValue(default=100, type="int", 
                                           precision=0, scale=1, 
-                                          step=1, min=1))
+                                          step=1, min=1),
+                                group=self._name)
         self.pdb.register_param('readout_time', 
-                              NumberValue(default=1, unit='ms'))
+                                NumberValue(default=1, unit='ms'),
+                                group=self._name)
         self.pdb.register_param('readout_threshold', 
-                              StringValue('0'))
+                              StringValue('0'),
+                              group=self._name)
         self.pdb.register_param('readout_mode', 
                               EnumerationValue([
                                   'pmt_states',
                                   'pmt_parity',
                                   'pmt_excitation',
                                   'pmt_total_counts'
-                              ], default='pmt_excitation')) 
-        
-    def exp_scan_parameters(self):
-        self.pdb.register_scan_param('test', 0,1,1)
-        self.pdb.select_scan_param('test')
+                              ], default='pmt_excitation'),
+                              group=self._name) 
 
     def run_before_scan(self):
         self.set_dataset('photon_counts', 
@@ -79,9 +77,9 @@ class PmtCounter(ExpScaffold, EnvExperiment):
         self.core.break_realtime()
         meas_time = self.readout_time
         # delay(1*ms)
-        edgedetect=self.dc.device('PMT').gate_rising(meas_time)
+        edgedetect=self.dc._device('PMT').gate_rising(meas_time)
         # delay(1*ms)
-        photon_count = self.dc.device('PMT').count(edgedetect)
+        photon_count = self.dc._device('PMT').count(edgedetect)
         return photon_count
 
     def _pmt_counts_analysis(self, readouts):

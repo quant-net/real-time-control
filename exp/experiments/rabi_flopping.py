@@ -2,7 +2,7 @@ from artiq.experiment import *
 from state_preparation_clone import StatePreparationEnv
 from exp.control.device_controller import DeviceController
 from subsequences.rabi_excitation import RabiExcitation
-from subsequences.state_readout import StateReadout
+from exp.control.state_readout import StateReadout
 from utils.rtc_utils import RTCUtils
 
 

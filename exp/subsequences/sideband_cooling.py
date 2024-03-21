@@ -51,7 +51,7 @@ class SidebandCooling(HasEnvironment):
             local_device_ref = f'self.{__class__.__name__}_{device_name}'
             physical_device = eval(global_device_ref)
             self.dc.setattr_device(physical_device)
-            ref = self.dc.get_device_reference(physical_device)
+            ref = self.dc._get_device_reference(physical_device)
             self.active_devices.append(ref)
 
             for attr in self.dc.dds_attrs:

@@ -1,5 +1,6 @@
-from artiq.experiment import kernel
+from artiq.experiment import kernel, delay
 import json
+
 
 class DeviceController:
     def __init__(self, sequencer):
@@ -68,11 +69,12 @@ class DeviceController:
                     if k == device_class.lower():
                         v.append(eval(f'self._sequencer.{d}'))
 
-    def register_device(self, dev_name): 
-        name = self.device(dev_name)
-        return_val = self._setattr_device(name)
+    def register_device(self, user_friendly_name): 
+        dev_name = self._device_names[user_friendly_name]
+        return_val = self._setattr_device(dev_name)
         if return_val: 
-            self._setsetattr_single_device(name)
+            self._setsetattr_single_device(dev_name)
+            setattr(self._sequencer, user_friendly_name, eval(f'self._sequencer.{dev_name}'))
 
     def check_valid_device(self, name):
         for device_name, device_attrs in \
@@ -88,23 +90,14 @@ class DeviceController:
                 return True
         return False
 
-    def device(self, name): 
-        return self._device_names[name]
-
-    def get_device_reference(self, name):
-        return eval(f'self._sequencer.{name}')
-        # self._logger.debug(name)
-        # self._logger.debug(self.device(name))
-        # self._logger.debug(self.device_by_class)
-        # return self.device_by_class[self.device(name)]
-
     def setup_devices(self):
         self._sequencer.setattr_device('core')
         self._sequencer.setattr_device('scheduler')
         self._track_devices_by_class()
 
-    @kernel
-    def initialize_DDS(self, name):
-        dev = self.get_device_reference(name)
-        dev.init()
-        dev.set()
+    def init_DDS(self):
+        # if @kernel, gives type inferring error if self.ad9910_sw_devices is empty
+        for dds in self.ad9910_sw_devices:
+            dds.init()
+            delay(10 * ms)
+            dds.set()
