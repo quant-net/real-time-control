@@ -1,6 +1,7 @@
-from datasets.model import *
-from datasets.hist_model import *
-from datasets.fit_model import *
+from datasets.model import Model
+from datasets.hist_model import HistModel
+from artiq.experiment import NoDefault
+# from datasets.fit_model import 
 import numpy as np
 import scipy.stats as stats
 from math import *
@@ -169,11 +170,11 @@ class ScanModel(Model):
 
     """
 
-    # MARKED FOR REMOVAL
-    default_fit = None          # apparently no longer used, MARKED FOR REMOVAL
-    enable_debugging = False    # apparently no longer used, MARKED FOR REMOVAL
-    x_offset = 0.0              # may no longer be used, MARKED FOR REMOVAL
-    subspace = {}               # apparently no longer used, MARKED FOR REMOVAL
+    # # MARKED FOR REMOVAL
+    # default_fit = None          # apparently no longer used, MARKED FOR REMOVAL
+    # enable_debugging = False    # apparently no longer used, MARKED FOR REMOVAL
+    # x_offset = 0.0              # may no longer be used, MARKED FOR REMOVAL
+    # subspace = {}               # apparently no longer used, MARKED FOR REMOVAL
 
     # datasets
     namespace = ""                     #: Dataset key under which all datasets are created
@@ -186,7 +187,7 @@ class ScanModel(Model):
     mirror = True                #: If False datasets will not be mirrored to the mirror_namespace
     enable_histograms = True     #: If True, histogram data is generated for plotting by the current scan histogram applet -- this applet displays a histogram of the data collected at each scan point
     aggregate_histogram = True   #: If True, histogram data is generated for plotting by the current scan aggregate histogram applet -- this applet displays a histogram of all data collected, aggregated over all scan points
-    disable_validations = False  #: If True, no fit validatons will be performed, fits will always be performed and no fit param values will be validated, defaults to False
+    disable_validations = True  #: If True, no fit validatons will be performed, fits will always be performed and no fit param values will be validated, defaults to False
 
     # # fitting configuration
     # fit_map = {}         #: Dictionary of fit param names to dataset name mappings.  Fit params are renamed according to this mapping before the fit is saved to the datasets.  Keys specify to a fit param name and the corresponding value in the dictionary specifies the dataset name.
@@ -242,9 +243,9 @@ class ScanModel(Model):
             str += "[{0}]\n {1}\n\n".format(k, v)
         return str
 
-    def _init(self, bind=True, **kwargs):
+    def build(self, bind=True, **kwargs):
         # don't bind the child models to their namespaces yet since our namespace hasn't been set.
-        # self.fit_model = Model(self._env,
+        # self.fit_model = Model(self,
         #                        bind=False,
         #                        mirror=self.mirror,
         #                        mirror_namespace=self.mirror_namespace,
@@ -252,7 +253,7 @@ class ScanModel(Model):
         #                        persist=self.persist,
         #                        save=self.save)
         
-        self.stat_model = Model(self._env,
+        self.stat_model = Model(self,
                                 bind=False,
                                 mirror=self.mirror,
                                 mirror_namespace=self.mirror_namespace,
@@ -262,7 +263,7 @@ class ScanModel(Model):
 
         # for monitoring histograms of each scan point
         if self.enable_histograms:
-            self.hist_model = HistModel(self._env,
+            self.hist_model = HistModel(self,
                                         bind=False,
                                         discrete=True,
                                         aggregate=True,
@@ -270,10 +271,9 @@ class ScanModel(Model):
                                         x_label="PMT Counts",
                                         broadcast=self.broadcast,
                                         persist=self.persist,
-                                        save=self.save
-                                        )
+                                        save=self.save)
 
-        self.defaults_model = Model(self._env,
+        self.defaults_model = Model(self,
                                     bind=False,
                                     mirror=False)
 
@@ -284,10 +284,7 @@ class ScanModel(Model):
         # self._fit_saved = False
         
         # bind the scan model and its child models to their namespaces
-        super()._init(bind, **kwargs)
-        
-        # attach the scan to this model
-        self._attach()
+        super().build(bind, **kwargs)
 
     # def reset_state(self):
     #     """Reset state variables"""
@@ -319,16 +316,17 @@ class ScanModel(Model):
         self.defaults_model.namespace = self.namespace + '.defaults'
         self.defaults_model.bind()
 
-    def _attach(self):
-        """ Attach the scan _has tto the models """
-        n_shots = getattr(self._env, 'n_shots', 1)
+    def _attach(self, scan):
+        """ Attach the scan to the models """
+        self._scan = scan
+        n_shots = getattr(self._scan, 'n_shots', 1)
         self.n_shots = self.stat_model.n_shots = n_shots
-        n_bins = getattr(self._env, 'n_bins', 10)
+        n_bins = getattr(self._scan, 'n_bins', 10)
         self.n_bins = self.stat_model.n_bins = n_bins
         self.bins = self.stat_model.bins = np.linspace(-0.5, self.n_bins - 0.5, self.n_bins + 1)
         if self.enable_histograms:
             if self.bin_end == 'auto' or self.bin_end is None:
-                bin_end = self.nbins - 1
+                bin_end = self.n_bins - 1
             else:
                 bin_end = self.bin_end
             self.hist_model.init_bins(bin_start=self.bin_start, bin_end=bin_end, nbins=self.n_bins)
@@ -343,21 +341,21 @@ class ScanModel(Model):
     def init_datasets(self, shape, plot_shape, scan_values):
         """Initializes all datasets pertaining to scans.  
         This method is called by the scan during the initialization stage.
-        For a 1D scan, plot_shape is the number of scan_values. 
+        shape and plot_shape are np.int32 values.  
         """
         self.shape = shape
         self.plot_shape = plot_shape
 
         # allow below to work on either 1d or 2d scans
-        if self._scan._dim == 1:
-            shape = np.array([shape])
+        # if self._scan._dim == 1:
+        shape = np.array([shape])
         shape = list(shape)
 
         # set experiment rid
-        if not(hasattr(self._env, 'scheduler')):
+        if not(hasattr(self._scan, 'scheduler')):
             raise NotImplementedError('The scan has no scheduler attribute.'
                                       'Did you forget to call super().build()?')
-        self.set('rid', self._env.scheduler.rid)
+        self.set('rid', self._scan.scheduler.rid)
 
         # don't draw plots while initializing
         self.set('plots.trigger', 0)
@@ -374,7 +372,7 @@ class ScanModel(Model):
         self.stat_model.init('mean', shape=shape, varname='means')
         self.stat_model.init('error', shape, varname='errors')
         if self.enable_histograms:
-            self.stat_model.write('nbins')
+            self.stat_model.write('n_bins')
             self.stat_model.write('bins')
             self.stat_model.init('hist', shape=shape + [self.n_bins], varname='hist', fill_value=0, dtype=np.int32)
             self.hist_model.init_datasets(broadcast=self.broadcast, persist=self.persist, save=self.save)
@@ -446,7 +444,7 @@ class ScanModel(Model):
         # write plots
         self.write('plots.x', varname='x')
         self.write('plots.y', varname='y')
-        self.write('plots.fitline', varname='fitline')
+        # self.write('plots.fitline', varname='fitline')
         self.set('plots.plot_title', self.plot_title)
         self.set('plots.y_label', self.y_label)
         self.set('plots.x_label', self.x_label)
@@ -498,16 +496,17 @@ class ScanModel(Model):
                        scan point
         """
         # dim = self._scan._dim
-
         # mutate the dataset containing the scan point values
         self.mutate_scan_values(idx_scan_value, scan_value)
         # mutate the dataset containing the array of counts measured at each repetition of the scan point
         # if dim == 1:
         # mutate the counts dataset
         i = ((idx_scan_value, idx_scan_value + 1), (0, len(result)))
+        print(i)
         self.stat_model.mutate('counts', i, result, update_local=False)
         # mutate the local counts array (so it can be written when a scan resumes)
         self.stat_model.counts[idx_scan_value, 0:len(result)] = result
+        print(self.stat_model.counts)
         # else:
         #     # mutate the counts dataset with counts
         #     i = ((i_point[0], i_point[0] + 1), (i_point[1], i_point[1] + 1), (0, len(counts)))
@@ -518,13 +517,11 @@ class ScanModel(Model):
 
         # calculate the mean
         mean = self.calc_mean(result)
-
         # mutate the dataset containing the mean values at each scan point
-        self.mutate_means(result, mean)
+        self.mutate_means(idx_scan_value, mean)
 
         # calculate the error
         error = self.calc_error(result)
-
         # mutate the dataset containing the error in the mean at each scan point
         self.mutate_errors(idx_scan_value, error)
 
@@ -537,11 +534,12 @@ class ScanModel(Model):
 
             # mutate the time series histograms
             # if dim == 1:
+
             # mutate the hist dataset
             self.stat_model.mutate('hist', idx_scan_value, self.hist_model.bins, update_local=False)
-
             # mutate the local hist array
             self.stat_model.hist[idx_scan_value] = self.hist_model.bins
+
             # else:
             #     # mutate the hist dataset
             #     i = ((i_point[0], i_point[0]+1), (i_point[1], i_point[1] + 1))

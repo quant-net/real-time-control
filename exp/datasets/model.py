@@ -1,7 +1,8 @@
+from artiq.experiment import EnvExperiment, NoDefault
 import numpy as np
 import logging
 
-class Model():
+class Model(EnvExperiment):
     namespace = ""
     mirror_namespace = "current"
     mirror = False              #: Set to True to enable dataset mirroring or False to disable dataset mirroring.
@@ -13,12 +14,8 @@ class Model():
     save = True                 #: If true the default behavior is to archive datasets to the hdf5 file when they are created.
     default_fallback = False
     
-    def __init__(self, has_env_instance, **kwargs): 
-        self._env = has_env_instance
-        self._init(kwargs)
-
-    def _init(self, bind=True, **kwargs):
-        """Initialize the model.
+    def build (self, bind=True, **kwargs):
+        """Build the model.
 
         :param namespace: Tokened namespace of the model.  All dataset keys passed to get(), set(),
                           mutate(), and exists() are prefixed with the namespace.
@@ -308,110 +305,110 @@ class Model():
         dataset and the name of the attribute are the same."""
         setattr(self, key, self.get_dataset(self.key(key), default=default, archive=archive))
 
-    # --- validation helpers
-    def _get_validation_func(self, method):
-        # get the validation function
-        if hasattr(self, method):
-            func = getattr(self, method)
-        else:
-            func = getattr(self, 'validate_%s' % method)
-        return func
+    # # --- validation helpers
+    # def _get_validation_func(self, method):
+    #     # get the validation function
+    #     if hasattr(self, method):
+    #         func = getattr(self, method)
+    #     else:
+    #         func = getattr(self, 'validate_%s' % method)
+    #     return func
 
-    def _call_validation_method(self, method, field, value, args):
-        func = self._get_validation_func(method)
-        if isinstance(args, dict):
-            return func(field, value, **args)
-        elif isinstance(args, list):
-            return func(field, value, *args)
-        else:
-            return func(field, value, args)
+    # def _call_validation_method(self, method, field, value, args):
+    #     func = self._get_validation_func(method)
+    #     if isinstance(args, dict):
+    #         return func(field, value, **args)
+    #     elif isinstance(args, list):
+    #         return func(field, value, *args)
+    #     else:
+    #         return func(field, value, args)
 
-    def validate_greater_than(self, field, value, min_):
-        """Return False if value <= min\_ and add a validation error for the field."""
-        if value <= min_:
-            _, _, sval = Model._format(field, value)
-            _, _, smin = Model._format(field, min_)
-            self.validation_errors[field] = "{0} of {1} is not greater than {2}".format(field, sval, smin)
-            return False
-        return True
+    # def validate_greater_than(self, field, value, min_):
+    #     """Return False if value <= min\_ and add a validation error for the field."""
+    #     if value <= min_:
+    #         _, _, sval = Model._format(field, value)
+    #         _, _, smin = Model._format(field, min_)
+    #         self.validation_errors[field] = "{0} of {1} is not greater than {2}".format(field, sval, smin)
+    #         return False
+    #     return True
 
-    def validate_less_than(self, field, value, max_):
-        """Return False if value >= max\_ and add a validation error for the field."""
-        if value >= max_:
-            _, _, sval = Model._format(field, value)
-            _, _, smax = Model._format(field, max_)
-            self.validation_errors[field] = "{0} of {1} is not less than {2}".format(field, sval, smax)
-            return False
-        return True
+    # def validate_less_than(self, field, value, max_):
+    #     """Return False if value >= max\_ and add a validation error for the field."""
+    #     if value >= max_:
+    #         _, _, sval = Model._format(field, value)
+    #         _, _, smax = Model._format(field, max_)
+    #         self.validation_errors[field] = "{0} of {1} is not less than {2}".format(field, sval, smax)
+    #         return False
+    #     return True
 
-    def validate_between(self, field, value, min_, max_):
-        """Return False if value is not between min\_ and max\_ and add a validation error for the field."""
-        if not min_ <= value <= max_:
-            _, _, sval = Model._format(field, value)
-            _, smin, _ = Model._format(field, min_)
-            _, _, smax = Model._format(field, max_)
-            self.validation_errors[field] = "{0} of {1} is not between {2} and {3}".format(field, sval, smin, smax)
-            return False
-        return True
+    # def validate_between(self, field, value, min_, max_):
+    #     """Return False if value is not between min\_ and max\_ and add a validation error for the field."""
+    #     if not min_ <= value <= max_:
+    #         _, _, sval = Model._format(field, value)
+    #         _, smin, _ = Model._format(field, min_)
+    #         _, _, smax = Model._format(field, max_)
+    #         self.validation_errors[field] = "{0} of {1} is not between {2} and {3}".format(field, sval, smin, smax)
+    #         return False
+    #     return True
 
-    def validate_max_change(self, field, value, max_diff, prev_value):
-        """Return False if value has changed by more than max_diff from it's previous value and add a validation
-        error for the field."""
-        if value - prev_value > max_diff:
-            _, _, sval = Model._format(field, value)
-            _, _, sdiff = Model._format(field, max_diff)
-            _, _, sprev = Model._format(field, prev_value)
-            self.validation_errors[field] = "{0} of {1} has changed by more than {2} from " \
-                                 "it's previous value of {3}".format(field, sval, sdiff, sprev)
-            return False
-        return True
+    # def validate_max_change(self, field, value, max_diff, prev_value):
+    #     """Return False if value has changed by more than max_diff from it's previous value and add a validation
+    #     error for the field."""
+    #     if value - prev_value > max_diff:
+    #         _, _, sval = Model._format(field, value)
+    #         _, _, sdiff = Model._format(field, max_diff)
+    #         _, _, sprev = Model._format(field, prev_value)
+    #         self.validation_errors[field] = "{0} of {1} has changed by more than {2} from " \
+    #                              "it's previous value of {3}".format(field, sval, sdiff, sprev)
+    #         return False
+    #     return True
 
-    def validate_height(self, series_name, data, min_height, error_msg=None):
-        """Return False if the difference between the max value in data and the min value in data is less than
-        the specified minimum height and add a validation error for the field."""
-        """Validates height of y_max above y_min"""
-        height = max(data) - min(data)
-        if height >= min_height:
-            return True
-        else:
-            if error_msg is None:
-                error_msg = "Span of ydata ({0}) is less than {2}."
-            self.validation_errors[series_name] = error_msg .format(round(height,1), series_name, min_height)
-            return False
+    # def validate_height(self, series_name, data, min_height, error_msg=None):
+    #     """Return False if the difference between the max value in data and the min value in data is less than
+    #     the specified minimum height and add a validation error for the field."""
+    #     """Validates height of y_max above y_min"""
+    #     height = max(data) - min(data)
+    #     if height >= min_height:
+    #         return True
+    #     else:
+    #         if error_msg is None:
+    #             error_msg = "Span of ydata ({0}) is less than {2}."
+    #         self.validation_errors[series_name] = error_msg .format(round(height,1), series_name, min_height)
+    #         return False
 
-    @staticmethod
-    def _format(key, value, obj=None):
-        unit = ''
-        scaled = value
-        if isinstance(value, float):
-            if obj is not None and hasattr(obj, 'scales') and key in obj.scales:
-                scale = obj.scales[key]['scale']
-                unit = obj.scales[key]['unit']
-                scaled = value / scale
-            else:
-                if Model._is_frequency_param(key):
-                    scale = MHz
-                    unit = 'MHz'
-                    scaled = value / scale
-                if Model._is_time_param(key):
-                    scale = us
-                    unit = 'us'
-                    scaled = value / scale
-            scaled = round(scaled, 3)
-        if unit:
-            text = "{0} {1}".format(scaled, unit)
-        else:
-            text = scaled
-        return unit, scaled, text
+    # @staticmethod
+    # def _format(key, value, obj=None):
+    #     unit = ''
+    #     scaled = value
+    #     if isinstance(value, float):
+    #         if obj is not None and hasattr(obj, 'scales') and key in obj.scales:
+    #             scale = obj.scales[key]['scale']
+    #             unit = obj.scales[key]['unit']
+    #             scaled = value / scale
+    #         else:
+    #             if Model._is_frequency_param(key):
+    #                 scale = MHz
+    #                 unit = 'MHz'
+    #                 scaled = value / scale
+    #             if Model._is_time_param(key):
+    #                 scale = us
+    #                 unit = 'us'
+    #                 scaled = value / scale
+    #         scaled = round(scaled, 3)
+    #     if unit:
+    #         text = "{0} {1}".format(scaled, unit)
+    #     else:
+    #         text = scaled
+    #     return unit, scaled, text
 
-    @staticmethod
-    def _is_frequency_param(param):
-        if 'frequency' in param:
-            return True
-        return False
+    # @staticmethod
+    # def _is_frequency_param(param):
+    #     if 'frequency' in param:
+    #         return True
+    #     return False
 
-    @staticmethod
-    def _is_time_param(param):
-        if 'pi_time' in param:
-            return True
-        return False
+    # @staticmethod
+    # def _is_time_param(param):
+    #     if 'pi_time' in param:
+    #         return True
+    #     return False

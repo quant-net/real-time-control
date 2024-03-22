@@ -1,4 +1,4 @@
-import plot as parent
+import applets.plot as parent
 import pyqtgraph
 import PyQt5
 import numpy as np
@@ -127,8 +127,6 @@ class XYPlot(parent.Plot):
 
     def clean(self):
         """Clean the data so it can be plotted"""
-
-
 
         # format data so plots also work with 1D arrays
         if len(self.y.shape) == 1:

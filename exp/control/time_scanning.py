@@ -10,6 +10,7 @@ class Scan(HasEnvironment):
     # Public Arguments
     enable_pausing = True
     enable_reporting = True
+    enable_mutating = True
             
     # Private Arguments  
     _name = None
@@ -17,8 +18,8 @@ class Scan(HasEnvironment):
     _hidden_arguments = {}
     
     def __init__(self, managers_or_parent, *args, **kwargs): 
-        # Save parent class
         if not isinstance(managers_or_parent, tuple): 
+            # Save parent class
             self.parent = managers_or_parent
 
         # Callback
@@ -26,6 +27,7 @@ class Scan(HasEnvironment):
 
         print('*******')
         print(managers_or_parent)
+        print(managers_or_parent.__class__.__name__)
         print(self._name)
         print(self._logger_name)
         print('******')
@@ -50,13 +52,12 @@ class Scan(HasEnvironment):
             self._load_scan_values()
             self._logger.info('loaded scan values')
             self._init_data_storage()
+            self._logger.info('created data storage')
+            if not getattr(self, '_dataset', None) is None:
+                self._dataset._attach(self)
+                self._dataset.init_datasets(self._shape, self._plot_shape, self._scan_values)
+                self._logger.info('initialized dataset')
             
-        #if self.enable_reporting: 
-        #    self.report(location='bottom')      
-
-        if not resume: 
-            pass
-        
         if resume: 
             # TODO
             pass
@@ -67,8 +68,8 @@ class Scan(HasEnvironment):
 
     def _init_data_storage(self): 
         self._data = np.array([
-            [np.int32(0) for j in range(self.n_shots)]
-        for i in range(self.n_scan_values)], dtype=np.int32)
+            [np.int32(0) for _ in range(self.n_shots)]
+        for _ in range(self.n_scan_values)], dtype=np.int32)
 
     @kernel
     def _run_scan_values(self):
@@ -118,15 +119,17 @@ class Scan(HasEnvironment):
             self.run_before_shot(self._idx_scan, scan_value, n)
 
             # Run the experiment described by sequence()
-            result = self.sequence(self._idx_scan, scan_value, n)
+            count = self.sequence(self._idx_scan, scan_value, n)
+            self._data[self._idx_scan][n] = count    
 
-            # rpc to host to mutate dataset
-            if result: 
-                self.mutate_dataset(self._idx_scan, scan_value, n, result)
-            
             # Callback
             self.run_before_shot(self._idx_scan, scan_value, n)
-        
+
+        # rpc to host to mutate dataset
+        if self.enable_mutating: 
+            data = self._data[self._idx_scan]
+            self._mutate_dataset(self._idx_scan, scan_value, data)
+
         # Callback 
         self.run_after_scan_value(self._idx_scan, scan_value)
 
@@ -196,22 +199,24 @@ class Scan(HasEnvironment):
     def scan_values(self): 
         raise NotImplementedError('Scan_values() method must be implemented.')
     
-    # def register_dataset(self, dataset_istance, init_datasets=True):
-    #     ds = {
-    #         'dataset': dataset_istance, 
-    #         'init_datasets': init_datasets,
-    #         'datasets_initialized': False,
-    #         'name': dataset_istance.__class__.__name__  
-    #     }
-
-    #     self._dataset_registry.append(ds)
+    def register_dataset(self, dataset_istance):
+        self._dataset = dataset_istance
 
     @rpc(flags={'async'})
-    def mutate_dataset(self, idx_scan_value, scan_value, idx_shot, result):
-        if hasattr(self, 'dataset'):
-            mean = self.dataset.mutate_datasets(idx_scan_value, scan_value, result)
+    def _mutate_dataset(self, idx_scan_value, scan_value, result):
+        if not getattr(self, '_dataset', None) is None:
+            mean = self._dataset.mutate_datasets(idx_scan_value, scan_value, result)            
             self._mutate_plot(idx_scan_value, scan_value, mean)
-        
+    
+    @rpc(flags={'async'})
+    def _mutate_plot(self, idx_scan_value, scan_value, mean):
+        if not getattr(self, '_dataset', None) is None:
+            pass
+            self._dataset.mutate_plot(idx_scan_value=idx_scan_value, x=scan_value, y=mean)
+            # tell the current_scan applet to redraw itself
+            self._dataset.set('plots.trigger', 1, which='mirror')
+            self._dataset.set('plots.trigger', 0, which='mirror')
+
     # Callback Methods ***********************************  
     @portable
     def initialize_devices(self): 
@@ -302,7 +307,6 @@ class Scan(HasEnvironment):
 
 from device_controller import DeviceController
 from parameter_database import ParameterDatabase
-from datasets.scan_model import ScanModel
 from utils import camel_to_snake
 
 class ExpScaffold(Scan):
@@ -338,6 +342,10 @@ class ExpScaffold(Scan):
         
         self.n_scan_values = np.int32(len(scan_values))
         self._scan_values = np.array(scan_values, dtype=np.float64) 
+        self._shape = np.int32(self.n_scan_values) 
+        if getattr(self, '_plot_shape', None) is None:  
+            self._plot_shape = np.int32(self.n_scan_values) 
+        
 
     def scan_values(self):
         if self._scan_param_key is None: 
@@ -358,9 +366,6 @@ class ExpScaffold(Scan):
     #         raise AttributeError(f'Sequence {sequence} not registered')
 
     def build(self, **kwargs): 
-        # TODO FIX THIS
-        self.dataset = ScanModel(self)
-
         self._build()
         self.dc.setup_devices()
         super().build(**kwargs)
