@@ -2,7 +2,7 @@ from control.time_scanning import ExpScaffold, kernel
 from artiq.experiment import EnvExperiment
 from artiq.language.units import * 
 from datasets.scan_model import ScanModel
-import random
+
 
 class TestSequence(ExpScaffold, EnvExperiment):
     def exp_sequences(self):

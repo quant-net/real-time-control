@@ -3,7 +3,6 @@ from artiq.experiment import NumberValue, StringValue, EnumerationValue, kernel,
 from datetime import datetime as dt
 import numpy as np
 
-
 class PmtCounter(ExpScaffold):    
     def exp_devices(self): 
         self.dc.register_device('PMT')
