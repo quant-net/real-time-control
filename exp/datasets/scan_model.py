@@ -231,8 +231,6 @@ class ScanModel(Model):
     # fit_valid_strong = None  #: Set to True by the Scan class if the fit passed strong-validation, False if it falied, None if strong-validation has not yet been performed.
     # _fit_saved = None        #: Set to True by the Scan class after the main fit has been broadcast, saved, and persisted to the datasets.
 
-    type = None              #: Set by the TimeFreqScan class to either 'time' or 'frequency' to indiciate to the model if it will be processing data from a time scan or from a frequency scan.
-
     def report(self):
         """Generate a report string that displays the values of the stat datasets."""
         str = ""
@@ -316,12 +314,12 @@ class ScanModel(Model):
         self.defaults_model.namespace = self.namespace + '.defaults'
         self.defaults_model.bind()
 
-    def _attach(self, scan):
+    def attach(self, scan):
         """ Attach the scan to the models """
         self._scan = scan
-        n_shots = getattr(self._scan, 'n_shots', 1)
+        n_shots = getattr(self._scan, 'n_shots', 0)
         self.n_shots = self.stat_model.n_shots = n_shots
-        n_bins = getattr(self._scan, 'n_bins', 10)
+        n_bins = getattr(self._scan, 'n_bins', 0)
         self.n_bins = self.stat_model.n_bins = n_bins
         self.bins = self.stat_model.bins = np.linspace(-0.5, self.n_bins - 0.5, self.n_bins + 1)
         if self.enable_histograms:
@@ -744,9 +742,6 @@ class ScanModel(Model):
         return hist
 
     def calc_mean(self, counts):
-        """Calculate mean value of counts.
-
-        :param counts: Array of counts"""
         return np.nanmean(counts)
 
     def calc_error(self, counts):

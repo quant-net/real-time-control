@@ -1,5 +1,6 @@
 from control.time_scanning import ExpScaffold 
 from artiq.experiment import NumberValue, StringValue, EnumerationValue, kernel, parallel
+from datasets.scan_model import ScanModel
 from datetime import datetime as dt
 import numpy as np
 
@@ -8,40 +9,45 @@ class PmtCounter(ExpScaffold):
         self.dc.register_device('PMT')
 
     def exp_parameters(self):
-        self.pdb.register_param('shots_per_point',
+        self.pdb.register_param('exp_per_point',
                                 NumberValue(default=100, type="int", 
-                                          precision=0, scale=1, 
-                                          step=1, min=1),
+                                    precision=0, scale=1, 
+                                    step=1, min=1),
                                 group=self._name)
         self.pdb.register_param('readout_time', 
                                 NumberValue(default=1, unit='ms'),
-                                group=self._name)
+                                group=self._name)    
         self.pdb.register_param('readout_threshold', 
-                              StringValue('0'),
-                              group=self._name)
+                                StringValue('0'),
+                                group=self._name)
         self.pdb.register_param('readout_mode', 
-                              EnumerationValue([
-                                  'pmt_states',
-                                  'pmt_parity',
-                                  'pmt_excitation',
-                                  'pmt_total_counts'
-                              ], default='pmt_excitation'),
-                              group=self._name) 
+                                EnumerationValue([
+                                    'pmt_states',
+                                    'pmt_parity',
+                                    'pmt_excitation',
+                                    'pmt_total_counts'
+                                ], default='pmt_excitation'),
+                                group=self._name) 
+        
+    def exp_datasets(self):
+        self.register_dataset(ScanModel(self))
+        
+    def prepare(self):
+        super().prepare()
+        self.n_shots = self.exp_per_point
 
     def run_before_scan(self):
-        self.set_dataset('photon_counts', 
-                         np.array([
-                                [
-                                    np.int32(0) for _ in range(self.shots_per_point)
-                                ] for _ in range(self.n_scan_values)
-                            ], dtype=np.int32), 
-                         broadcast=True, archive=False)
+        # self.set_dataset('photon_counts', 
+        #                  np.array([
+        #                         [
+        #                             np.int32(0) for _ in range(self.shots_per_point)
+        #                         ] for _ in range(self.n_scan_values)
+        #                     ], dtype=np.int32), 
+        #                  broadcast=True, archive=False)
         
         n_results = 1 
         n_ion = len([int(float(x)) for x in self.readout_threshold.split(',')])
-        if self.readout_mode == 'pmt_states': 
-            n_results = n_ion + 1
-        elif  self.readout_mode == 'pmt_parity': 
+        if self.readout_mode == 'pmt_states' or self.readout_mode == 'pmt_parity':
             n_results = n_ion + 1
         
         self.set_dataset('pmt_results', 
@@ -62,22 +68,14 @@ class PmtCounter(ExpScaffold):
             results = self._pmt_counts_analysis(readouts)
             self.mutate_dataset('pmt_results', (idx_scan_value, idx_scan_value+1), results)
 
-        print('risultatoni: ')
-        print(self.get_dataset('photon_counts'))
-        print(self.get_dataset('pmt_results'))
-
     @kernel
     def sequence(self, idx_scan_value, scan_value, idx_shot):
-        photon_count = self._get_photon_count()
-        self.mutate_dataset('photon_counts', ((idx_scan_value, idx_scan_value+1), (idx_shot, idx_shot+1)), photon_count)
+        return self._get_photon_count()
+
 
     @kernel
     def _get_photon_count(self):
-        self.core.break_realtime()
-        meas_time = self.readout_time
-        # delay(1*ms)
-        edgedetect=self.dc._device('PMT').gate_rising(meas_time)
-        # delay(1*ms)
+        edgedetect=self.dc._device('PMT').gate_rising(self.readout_time)
         photon_count = self.dc._device('PMT').count(edgedetect)
         return photon_count
 

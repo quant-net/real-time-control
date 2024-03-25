@@ -1,6 +1,6 @@
 from artiq.experiment import HasEnvironment, TerminationRequested, portable, kernel, rpc
 import numpy as np
-
+from time import time
 
 class Paused(Exception): 
     pass 
@@ -11,6 +11,8 @@ class Scan(HasEnvironment):
     enable_pausing = True
     enable_reporting = True
     enable_mutating = True
+    enable_count_monitor = True
+    enable_timing = True
             
     # Private Arguments  
     _name = None
@@ -51,16 +53,23 @@ class Scan(HasEnvironment):
         if not resume: 
             self._load_scan_values()
             self._logger.info('loaded scan values')
+            
+            if not self.n_scan_values: 
+                self._logger.info("no values to scan over")
+                return 
+            
             self._init_data_storage()
-            self._logger.info('created data storage')
-            if not getattr(self, '_dataset', None) is None:
-                self._dataset._attach(self)
+            self._logger.info('created local data storage')
+            if getattr(self, '_dataset', None) is not None:
+                self._dataset.attach(self)
                 self._dataset.init_datasets(self._shape, self._plot_shape, self._scan_values)
                 self._logger.info('initialized dataset')
             
         if resume: 
             # TODO
             pass
+        
+        self._ncalcs = len(self._calculations)
 
         if not hasattr(self, 'scheduler'): 
             raise NotImplementedError('The scan has no scheduler attribute. \
@@ -76,6 +85,7 @@ class Scan(HasEnvironment):
         n_scan_values = self.n_scan_values 
         scan_values = self._scan_values
         n_shots = self.n_shots
+        n_calcs = self._n_calculations
 
         self.core.break_realtime()
 
@@ -86,12 +96,15 @@ class Scan(HasEnvironment):
         self._logger.info('calling run_before_scan()')
         self.run_before_scan()
 
+        if self.enable_timing:
+            self._timeit('compile')
+
         try:
             while self._idx_scan < n_scan_values:                 
                 current_scan_value = scan_values[self._idx_scan]
                 
                 self._logger.info('running _run_single_scan_value()')
-                self._run_single_scan_value(current_scan_value, n_shots)
+                self._run_single_scan_value(current_scan_value, n_shots, n_calcs)
                 
                 self._idx_scan += 1
             self._idx_scan = 0
@@ -104,7 +117,7 @@ class Scan(HasEnvironment):
             self.cleanup()
 
     @kernel
-    def _run_single_scan_value(self, scan_value, n_shots): 
+    def _run_single_scan_value(self, scan_value, n_shots, n_calcs): 
         if self.enable_pausing:
             if self.scheduler.check_pause(): 
                 raise Paused
@@ -126,12 +139,23 @@ class Scan(HasEnvironment):
             self.run_before_shot(self._idx_scan, scan_value, n)
 
         # rpc to host to mutate dataset
+        mean = 0 
         if self.enable_mutating: 
             data = self._data[self._idx_scan]
-            self._mutate_dataset(self._idx_scan, scan_value, data)
+            mean = self._mutate_dataset(self._idx_scan, scan_value, data)
+            
+        # perform calculations
+        if n_calcs > 0:
+            # rpc to host
+            self._calculate_all(self._idx_scan, scan_value)
 
         # Callback 
         self.run_after_scan_value(self._idx_scan, scan_value)
+        
+        # rpc to host
+        if self.enable_count_monitor:
+            # cost: 2.7 ms
+            self._set_counts(mean)
 
     def _yield(self): 
         try: 
@@ -148,8 +172,17 @@ class Scan(HasEnvironment):
             self._terminated = True
             
     def _load_scan_values(self): 
-        raise NotImplementedError(\
-            '_load_scan_values() method must be implemented when deriving from Scan class.')
+        pass
+    
+    def _timeit(self, event):
+        if event == 'compile':
+            elapsed = time() - self._profile_times['before_compile']
+            self._logger.warning('scan compiled in {0} sec'.format(elapsed))
+    
+    @rpc(flags={"async"})                  
+    def _calculate(self, idx_scan_value, scan_value):
+        value = self._dataset.mutate_datasets_calc(idx_scan_value, scan_value, calculation)
+        self._mutate_plot(idx_scan_value, scan_value, value)
     
     # Public Methods ********************************************************
     def init_experiment(self): 
@@ -162,8 +195,10 @@ class Scan(HasEnvironment):
         self._terminated = False
         self._idx_scan = np.int32(0)
         self._scan_param_key = None
+        self._calculations = []
+        self._n_calculations = 0 
         self.n_scan_values = 0
-        self.n_shots = 1
+        self.n_shots = 0
 
     def build(self, **kwargs):
         self.__dict__.update(kwargs)
@@ -182,6 +217,8 @@ class Scan(HasEnvironment):
         else: 
             self._logger.info(f'starting scan')
 
+        if self.enable_timing:
+            self._profile_times = {'before_compile': time()}
         self._logger.info('running core scan...')
         self._run_scan_values()   
         self._logger.info('scan completed')
@@ -192,30 +229,30 @@ class Scan(HasEnvironment):
         
         # Callback
         self.run_after_scan()
-            
-    def report(self): 
-        pass
 
-    def scan_values(self): 
-        raise NotImplementedError('Scan_values() method must be implemented.')
-    
-    def register_dataset(self, dataset_istance):
+    def register_dataset(self, dataset_istance, ):
         self._dataset = dataset_istance
-
+        
+    # RPC Methods 
     @rpc(flags={'async'})
     def _mutate_dataset(self, idx_scan_value, scan_value, result):
-        if not getattr(self, '_dataset', None) is None:
-            mean = self._dataset.mutate_datasets(idx_scan_value, scan_value, result)            
-            self._mutate_plot(idx_scan_value, scan_value, mean)
+        if getattr(self, '_dataset', None) is not None:
+            res = self._dataset.mutate_datasets(idx_scan_value, scan_value, result)            
+            self._mutate_plot(idx_scan_value, scan_value, res)
     
     @rpc(flags={'async'})
-    def _mutate_plot(self, idx_scan_value, scan_value, mean):
-        if not getattr(self, '_dataset', None) is None:
-            pass
-            self._dataset.mutate_plot(idx_scan_value=idx_scan_value, x=scan_value, y=mean)
+    def _mutate_plot(self, idx_scan_value, scan_value, value):
+        if getattr(self, '_dataset', None) is not None:
+            self._dataset.mutate_plot(idx_scan_value=idx_scan_value, x=scan_value, y=value)
             # tell the current_scan applet to redraw itself
             self._dataset.set('plots.trigger', 1, which='mirror')
             self._dataset.set('plots.trigger', 0, which='mirror')
+
+    @rpc(flags={"async"})
+    def _set_counts(self, counts):
+        # if self.counts_perc >= 0:
+        #     counts = round(counts, self.counts_perc)
+        self.set_dataset('counts', counts, broadcast=True, persist=True)
 
     # Callback Methods ***********************************  
     @portable
@@ -299,12 +336,6 @@ class Scan(HasEnvironment):
 
 
 
-
-
-
-
-    
-
 from device_controller import DeviceController
 from parameter_database import ParameterDatabase
 from utils import camel_to_snake
@@ -333,8 +364,8 @@ class ExpScaffold(Scan):
             except NameError: 
                 self._logger.info('no scanning parameter defined')
                 self._scan_values = []
-                return 
-        else: 
+                return
+        else:
             scan_values = list(self._scan_values)
             
         # Turns ARTIQ scan arguments into lists
@@ -345,7 +376,6 @@ class ExpScaffold(Scan):
         self._shape = np.int32(self.n_scan_values) 
         if getattr(self, '_plot_shape', None) is None:  
             self._plot_shape = np.int32(self.n_scan_values) 
-        
 
     def scan_values(self):
         if self._scan_param_key is None: 
@@ -355,28 +385,38 @@ class ExpScaffold(Scan):
         return self.pdb.get_param_reference(self._scan_param_key)
 
     def register_sequence(self, sequence): 
-        if not isinstance(sequence, ExpScaffold): 
-            raise TypeError(f'Sequence {sequence} must derive from ExpScaffold.') 
+        name = sequence.__class__.__name__
+        eval(f'self.{name}={sequence}')
 
-    # def sequence(self, sequence): 
+    # def sequence(self, sequence:str): 
     #     name = camel_to_snake(sequence)
-    #     if name in self.sequences:
-    #         return self.sequences[name]
-    #     else: 
-    #         raise AttributeError(f'Sequence {sequence} not registered')
+    #     for seq in self.childen: 
+    #         if name == seq._name: 
+    #             return seq 
+    #     raise AttributeError(f'Sequence {sequence} not registered')
 
     def build(self, **kwargs): 
         self._build()
         self.dc.setup_devices()
         super().build(**kwargs)
+        
+    def prepare(self):
+        self._prepare()
+        # don't call it super prepare.
+        # super().prepare()
 
     def _build(self):
         # callbacks
         self.call_child_method('_build')
-        self.exp_sequences()
         self.exp_devices()
         self.exp_parameters() 
+        self.exp_sequences()
         self.exp_scan_parameters()
+        
+    def _prepare(self): 
+        # callback
+        self.call_child_method('_prepare')
+        self.exp_datasets()
 
     @kernel
     def initialize_devices(self):
@@ -402,6 +442,13 @@ class ExpScaffold(Scan):
         Register here any new parameter
         ex. self.pdb.register_param(param_name, 
             NumberValue(...), 'group', show=False)
+        '''
+        pass
+
+    def exp_datasets(self):
+        '''
+        Register here any new dataset
+        ex. self.register_dataset(dataset)
         '''
         pass
 
