@@ -1,0 +1,10 @@
+{
+  "parameters": {
+    "rabi_excitation": {
+       "frequency_729": {
+          "value": "200",
+          "units": "MHz"          
+       }
+     }
+  }
+}
