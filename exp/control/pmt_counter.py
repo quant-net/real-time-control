@@ -72,9 +72,9 @@ class PmtCounter(ExpScaffold, EnvExperiment):
 
     def _set_n_results(self):
         n_res = 1
-        if self.PmtCounter_readout_mode == 'pmt_states': 
+        if self.dev.PmtCounter_readout_mode == 'pmt_states': 
             n_res = 1 + len(self.PmtCounter_readout_threshold.split(','))
-        elif self.PmtCounter_readout_mode == 'pmt_parity':
+        elif self.dev.PmtCounter_readout_mode == 'pmt_parity':
             n_res = 2 + len(self.PmtCounter_readout_threshold.split(','))
         self.dev.n_results = n_res
 
@@ -94,10 +94,10 @@ class PmtCounter(ExpScaffold, EnvExperiment):
 
         zero_dark_ion_prob = 1 - sum(excited_percentage)
 
-        if self.PmtCounter_readout_mode == 'pmt_states': 
+        if self.dev.PmtCounter_readout_mode == 'pmt_states': 
             excited_percentage = np.append(excited_percentage, [zero_dark_ion_prob])
         
-        elif self.PmtCounter_readout_mode == 'pmt_parity':
+        elif self.dev.PmtCounter_readout_mode == 'pmt_parity':
             ion_num = len(excited_percentage)
             excited_percentage=np.append(excited_percentage,[zero_dark_ion_prob])
             # Parity id defined to be Poevev-Podd (even number of S ions SSS-> negative parity )
@@ -105,14 +105,14 @@ class PmtCounter(ExpScaffold, EnvExperiment):
             parity=np.sum(np.array(parity))
             excited_percentage=np.append(excited_percentage,[parity])
 
-        elif self.PmtCounter_readout_mode == 'pmt_excitation':
+        elif self.dev.PmtCounter_readout_mode == 'pmt_excitation':
             # Add calculation for excitation (DD+1/2(SD+DS))
             ion_num = len(excited_percentage)
             excitation = [((ion_num-i)*excited_percentage[i])/ion_num for i in range(len(excited_percentage))]
             excitation = np.sum(np.array(excitation))
             excited_percentage = [excitation]
 
-        elif self.PmtCounter_readout_mode == 'pmt_total_counts':
+        elif self.dev.PmtCounter_readout_mode == 'pmt_total_counts':
             total_counts = np.sum([i*readouts[i] for i in range(len(readouts))])
             excited_percentage = [total_counts]
 

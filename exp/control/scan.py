@@ -240,6 +240,9 @@ class Scan(HasEnvironment):
         self.n_scan_values = 0
         self.n_shots = 0
 
+        self._logger.info(f'initializing {self._name}')
+
+
     def build(self, **kwargs):
         self.__dict__.update(kwargs)
         self.setattr_device('scheduler')

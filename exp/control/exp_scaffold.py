@@ -16,14 +16,14 @@ class _ExpScaffold(Scan):
             self.dc._sequencer = parent
             self._logger_name = parent._logger_name
             self._logger = parent._logger
-            
+        
             # won't create any logger 
             super().init_experiment()
 
         else:
             # create logger
             super().init_experiment()
-            
+
             self.pdb = ParameterDatabase(self)
             self.dc = DeviceController(self)
 
@@ -63,7 +63,6 @@ class _ExpScaffold(Scan):
         
     def prepare(self):
         self.exp_datasets()
-        super().prepare(self)
 
     def _build(self):
         # callbacks
@@ -160,8 +159,8 @@ class IonStorage(_ExpScaffold):
         self.dev.dds_866.set_att(self.dev.IonStorage_att_866)
         self.dev.dds_866.set(self.dev.IonStorage_freq_866)
         # delay(10 * ms)
-        self.dev.dds_394.set_att(self.dev.IonStorage_att_394)
-        self.dev.dds_394.set(self.dev.IonStorage_freq_394)
+        self.dev.dds_397.set_att(self.dev.IonStorage_att_394)
+        self.dev.dds_397.set(self.dev.IonStorage_freq_394)
         # delay(10 * ms)
 
         with parallel: 
