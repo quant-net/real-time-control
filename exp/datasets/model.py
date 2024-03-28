@@ -1,8 +1,8 @@
-from artiq.experiment import EnvExperiment, NoDefault
+from artiq.experiment import NoDefault, HasEnvironment
 import numpy as np
 import logging
 
-class Model(EnvExperiment):
+class Model(HasEnvironment):
     namespace = ""
     mirror_namespace = "current"
     mirror = False              #: Set to True to enable dataset mirroring or False to disable dataset mirroring.

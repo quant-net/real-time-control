@@ -16,10 +16,14 @@ class _ExpScaffold(Scan):
             self.dc._sequencer = parent
             self._logger_name = parent._logger_name
             self._logger = parent._logger
+            
+            # won't create any logger 
             super().init_experiment()
 
         else:
+            # create logger
             super().init_experiment()
+            
             self.pdb = ParameterDatabase(self)
             self.dc = DeviceController(self)
 
@@ -58,22 +62,18 @@ class _ExpScaffold(Scan):
         super().build(**kwargs)
         
     def prepare(self):
-        self._prepare()
-        # don't call super.prepare.
-        # super().prepare()
+        self.exp_datasets()
+        super().prepare(self)
 
     def _build(self):
         # callbacks
-        self.call_child_method('_build')
         self.exp_devices()
         self.exp_scan_parameters()
         self.exp_parameters() 
         self.exp_sequences()
         
-    def _prepare(self): 
-        # callback
-        self.call_child_method('_prepare')
-        self.exp_datasets()
+        # Recursively call children's build 
+        self.call_child_method('_build')
 
     @kernel
     def initialize_devices(self):
@@ -168,14 +168,14 @@ class IonStorage(_ExpScaffold):
             self.dev.dds_397.sw.on() 
             self.dev.dds_866.sw.on()
 
-class ExpScaffold(_ExpScaffold): pass 
-    # def exp_sequences(self):
-    #     self.register_sequence(IonStorage(self))
+class ExpScaffold(_ExpScaffold): 
+    def exp_sequences(self):
+        self.register_sequence(IonStorage(self.dev))
 
-    # @kernel 
-    # def cleanup(self):
-    #     ''' Call  IonStorage sequence. 
+    @kernel 
+    def cleanup(self):
+        ''' Call  IonStorage sequence. 
             
-    #         When reimplementing in a child class, call super().cleanup()
-    #     '''
-    #     self.dev.IonStorage.sequence()
+            When reimplementing in a child class, call super().cleanup()
+        '''
+        self.dev.IonStorage.sequence()

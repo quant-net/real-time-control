@@ -7,5 +7,3 @@
 - organize the filesystem... create subfolders "experiments" and "subsequences"
 
 - find a way to manage the parameters. Must be done in the "sequence" kernel function. In other functions, as prepare, it can be an issue for composed sequences. (because prepares are run before runs ) 
-
-- self.dev works just if I have a sequence with a subsequence or a simple sequence. Doesn't work in the case of multiple layers 

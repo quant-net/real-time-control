@@ -66,12 +66,12 @@ class Scan(HasEnvironment):
         # Callback
         self.init_experiment()
 
-        print('*******')
-        print(managers_or_parent)
-        print(managers_or_parent.__class__.__name__)
-        print(self._name)
-        print(self._logger_name)
-        print('******')
+        # print('*******')
+        # print(managers_or_parent)
+        # print(managers_or_parent.__class__.__name__)
+        # print(self._name)
+        # print(self._logger_name)
+        # print('******')
 
         # This also calls build()
         super().__init__(managers_or_parent, *args, **kwargs)

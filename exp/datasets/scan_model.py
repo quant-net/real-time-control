@@ -1,9 +1,6 @@
 from datasets.model import Model
 from datasets.hist_model import HistModel
-from artiq.experiment import NoDefault
-# from datasets.fit_model import 
 import numpy as np
-import scipy.stats as stats
 from math import *
 import logging
 

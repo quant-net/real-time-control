@@ -34,8 +34,8 @@ class StateReadout(ExpScaffold, EnvExperiment):
                               group=self._name)
 
     def exp_sequences(self):
-        self.register_sequence(PmtCounter(self))
-        self.register_sequence(RepumpD(self))
+        self.register_sequence(PmtCounter(self.dev))
+        self.register_sequence(RepumpD(self.dev))
 
     @kernel
     def sequence(self, idx_scan_value, scan_value, idx_shot):
