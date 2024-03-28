@@ -57,6 +57,6 @@ class StateReadout(ExpScaffold, EnvExperiment):
 
         counts = self.dev.PmtCounter.sequence(idx_scan_value, scan_value, idx_shot)
         
-        # delay(10 * ms)
-        # self.dev.RepumpD.sequence(idx_scan_value, scan_value, idx_shot)
+        #delay(10 * ms)
+        #self.dev.RepumpD.sequence(idx_scan_value, scan_value, idx_shot)
         return counts

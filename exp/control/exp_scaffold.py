@@ -2,11 +2,11 @@ from scan import Scan
 from device_controller import DeviceController
 from parameter_database import ParameterDatabase
 from artiq.language.scan import Scannable, NoScan
-from artiq.experiment import kernel
+from artiq.experiment import kernel, NumberValue, parallel
 import numpy as np
+from artiq.language.units import * 
 
-
-class ExpScaffold(Scan):
+class _ExpScaffold(Scan):
     def init_experiment(self):
         if self.is_subsequence: 
             parent = self.dev
@@ -49,7 +49,6 @@ class ExpScaffold(Scan):
 
     def register_sequence(self, sequence): 
         name = sequence.__class__.__name__
-        print(name)
         if not hasattr(self, name): 
             setattr(self, name, sequence)
 
@@ -79,7 +78,7 @@ class ExpScaffold(Scan):
     @kernel
     def initialize_devices(self):
         # TODO 
-        # if ad9910 list is empty,  gives error. 
+        # if ad9910 list is empty, gives error. 
         self.dc.init_DDS()
 
     # Child Methods ******************************************
@@ -132,21 +131,51 @@ class ExpScaffold(Scan):
         self.pdb.select_scan_param('Index')
 
         # TODO 
-        # Add check here... this doesn't work 
+        # Add check here... this if statement doesn't work.. kernel function... 
         #if getattr(self.dev, 'n_shots', 0) <= 0: 
         self.dev.n_shots = 1
 
 
+class IonStorage(_ExpScaffold):
+    def exp_devices(self): 
+        self.dc.register_device('dds_866')
+        self.dc.register_device('dds_397')
+        
+    def exp_parameters(self):
+        self.pdb.register_param('IonStorage_freq_866',
+                              NumberValue(default=80, unit='MHz'), 
+                              group=self._name)
+        self.pdb.register_param('IonStorage_att_866',
+                              NumberValue(default=0, unit='dB'),
+                              group=self._name)
+        self.pdb.register_param('IonStorage_freq_397', 
+                              NumberValue(default=80, unit='MHz'),
+                              group=self._name)
+        self.pdb.register_param('IonStorage_att_397', 
+                              NumberValue(default=0, unit='dB'),
+                              group=self._name)
 
+    @kernel
+    def sequence(self, idx_scan_value, scan_value, idx_shot):  
+        self.dev.dds_866.set_att(self.dev.IonStorage_att_866)
+        self.dev.dds_866.set(self.dev.IonStorage_freq_866)
+        # delay(10 * ms)
+        self.dev.dds_394.set_att(self.dev.IonStorage_att_394)
+        self.dev.dds_394.set(self.dev.IonStorage_freq_394)
+        # delay(10 * ms)
 
+        with parallel: 
+            self.dev.dds_397.sw.on() 
+            self.dev.dds_866.sw.on()
 
+class ExpScaffold(_ExpScaffold): pass 
+    # def exp_sequences(self):
+    #     self.register_sequence(IonStorage(self))
 
-
-
-
-    # def sequence(self, sequence:str): 
-    #     name = camel_to_snake(sequence)
-    #     for seq in self.childen: 
-    #         if name == seq._name: 
-    #             return seq 
-    #     raise AttributeError(f'Sequence {sequence} not registered')
+    # @kernel 
+    # def cleanup(self):
+    #     ''' Call  IonStorage sequence. 
+            
+    #         When reimplementing in a child class, call super().cleanup()
+    #     '''
+    #     self.dev.IonStorage.sequence()
