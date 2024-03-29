@@ -6,7 +6,7 @@ import json
 class DeviceController:
     def __init__(self, sequencer):
         self._sequencer = sequencer
-        self._logger = sequencer._logger
+        self.logger = sequencer.logger
 
         self.initialize_ad9910 = False
         self.device_by_class = {}
@@ -55,7 +55,7 @@ class DeviceController:
 
     def _setattr_device(self, dev_name:str) -> bool:
         if not self.check_valid_device(dev_name): 
-            self._logger.warning(f'invalid device {dev_name}')
+            self.logger.warning(f'invalid device {dev_name}')
             return False
         
         if not hasattr(self._sequencer, dev_name):
@@ -95,8 +95,6 @@ class DeviceController:
         return False
 
     def setup_devices(self):
-        self._sequencer.setattr_device('core')
-        self._sequencer.setattr_device('scheduler')
         self._track_devices_by_class()
 
     @kernel

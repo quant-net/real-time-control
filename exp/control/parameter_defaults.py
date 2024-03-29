@@ -1,5 +1,4 @@
-from artiq.experiment import NumberValue, EnumerationValue
+from artiq.experiment import NumberValue, EnumerationValue, BooleanValue
 from artiq.language.units import *
 
-
-on_off = EnumerationValue(['On', 'Off'], default='Off')
+on_off = BooleanValue(default=False)
