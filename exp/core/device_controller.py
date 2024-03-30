@@ -40,13 +40,13 @@ class DeviceController:
         except FileNotFoundError: 
             print(f"File {filename} does not exist.")
 
-    def _setattr_all_devices(self):
-        for device_name, device_attrs in self._sequencer.get_device_db().items():
-            return_val = self._setattr_device(device_name)
-            if return_val:
-                device_class = device_attrs.get('class')
-                self.device_by_class.setdefault(
-                    device_class, []).append(device_name)
+    # def _setattr_all_devices(self):
+    #     for device_name, device_attrs in self._sequencer.get_device_db().items():
+    #         return_val = self._setattr_device(device_name)
+    #         if return_val:
+    #             device_class = device_attrs.get('class')
+    #             self.device_by_class.setdefault(
+    #                 device_class, []).append(device_name)
                 
     def _setsetattr_single_device(self, dev_name): 
         device_attrs = self._sequencer.get_device_db().get(dev_name)

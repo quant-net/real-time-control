@@ -1,24 +1,43 @@
 from core.experiment_interface import ExperimentInterface 
-from artiq.experiment import Experiment, kernel, delay
+from artiq.experiment import EnvExperiment, kernel, delay
 from core.parameter_defaults import *
 from artiq.language.units import * 
 
 
-class DdsOutput(ExperimentInterface, Experiment):
-    laser_name = ['729', '397', '866', '854'] 
+class asd(EnvExperiment): 
+    def build(self): 
+        self.setattr_device('urukul0_ch0')
+        self.setattr_device('core')
 
-    def exp_devices(self): 
-        for laser in self.laser_name:
-            self.dc.register_device('dds_'+laser)
 
-    def exp_parameters(self):
-        for laser in self.laser_name:
-            self.register_parameter('on_off_'+laser, on_off)
+    @kernel
+    def run(self): 
+        self.urukul0_ch0.set()
+        print('asd')
 
-    def sequence(self):   
-        self.core.break_realtime()     
-        self.dc.init_DDS()
-        delay(10*ms)
+# class DdsOutput(ExperimentInterface, EnvExperiment):
+#     laser_name = ['729', '397', '866', '854'] 
+
+#     def exp_devices(self): 
+#         # for laser in self.laser_name:
+#         #     self.dc.register_device('dds_'+laser)
+
+
+#     def exp_parameters(self):
+#         for laser in self.laser_name:
+#             self.register_parameter('on_off_'+laser, on_off)
+
+#     def exp_prepare(self): 
+#         print('asd')
+#         print(dir(self))
+
+#     @kernel
+#     def run(self):  
+#         self.dds_397.set()
+
+        # self.core.break_realtime()     
+        # self.dc.init_DDS()
+        # delay(10*ms)
 
         # self.dds_866.set(self.freq_866)
         # self.dds_866.set_att(self.att_866)
