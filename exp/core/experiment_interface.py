@@ -1,7 +1,6 @@
-from artiq.experiment import HasEnvironment, portable
-from device_controller import DeviceController
-from parameter_manager import ParameterManager
-from utils import camel_to_snake
+from artiq.experiment import HasEnvironment, portable, kernel
+from core.device_controller import DeviceController
+from core.parameter_manager import ParameterManager
 import logging
 
 class ExperimentInterface(HasEnvironment):
@@ -28,11 +27,11 @@ class ExperimentInterface(HasEnvironment):
         self.logger.info(f'initializing {self.name}, root is {self.root.name}')
         self.initialize_experiment(self, *args, **kwargs)
 
-        # This also calls build()
+        # Add to parent's children and call build()
         super().__init__(managers_or_parent, *args, **kwargs)
 
     def _init_name(self):
-        self.name = camel_to_snake(self.__class__.__name__) 
+        self.name = self.__class__.__name__ 
 
     def _init_logger(self): 
         if self.is_subsequence:
@@ -57,26 +56,27 @@ class ExperimentInterface(HasEnvironment):
 
     def build(self, *args, **kwargs):
         '''
-        Called just if this is the top-most experiment (self.root == root)
+        Called just if this is the top-most experiment
         '''
-        self.__dict__.update(kwargs)
 
+        # Callback functions for self and all its subsequences
+        self.exp_devices()
+        self.exp_parameters() 
+        self.exp_sequences()
+
+        # Updates arguments' values
+        self.__dict__.update(**kwargs)
+
+        # From here, just for top-level experiment
+        if self.is_subsequence:
+            return 
+        
         # Register 'core' and 'scheduler' 
         self.setattr_device('scheduler')
         self.setattr_device('core')
 
-        # Callback functions for self and all its subsequences
-        self._build(self, *args, **kwargs)
-
         # DC internal initilization
         self.dc.setup_devices()
-
-    def _build(self, *args, **kwargs):
-        self.exp_sequences()
-        self.exp_devices()
-        self.exp_parameters()        
-        # Recursively call children's build 
-        self.call_child_method('_build')
 
     def prepare(self):
         self._prepare()
@@ -86,8 +86,10 @@ class ExperimentInterface(HasEnvironment):
         # Recursively call children's build 
         self.call_child_method('_prepare')
 
-    def run(self): 
+    def run(self):
+        self.logger.info('running sequence') 
         self.sequence()
+        self.logger.info('sequence terminated') 
 
     # Callback methods *****************************************************
     def exp_sequences(self):
@@ -119,10 +121,9 @@ class ExperimentInterface(HasEnvironment):
     def sequence(self):
         pass 
 
-    # Register methods ******************************************************
-    def register_sequence(self, sequence): 
-        name = sequence.name
-        if not hasattr(self, name): 
-            setattr(self, name, sequence)
-            self.logger.info(f'{self.name} has registered {name}')
+    def register_sequence(self, sequence):
+        setattr(self, sequence.name, sequence)
 
+    def register_parameter(self, name, processor = None, tooltip=None): 
+        self.setattr_argument(name, processor, self.name, tooltip)
+    

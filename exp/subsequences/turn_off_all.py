@@ -1,11 +1,11 @@
-from experiment_interface import ExperimentInterface
+from core.experiment_interface import ExperimentInterface
 from artiq.experiment import parallel
 from artiq.language import *
 
 class TurnOffAll(ExperimentInterface):
     laser_name = ['729', '397', '866', '854'] 
 
-    def exp_build(self): 
+    def exp_devices(self): 
         for laser in self.laser_name:
             self.dc.register_device('dds_'+laser)
 

@@ -1,3 +1,8 @@
+- Realtime PMT does not update the datasets... plots not working. 
+
+
+OLD: VERIFY 
+
 - dds_output: cant implement a for in kernel function "sequence" as I did for the  other exp_... functions. 
 
 - I got an error if I try to set a big attenuation on the ddss. (like 35/40 dbm)

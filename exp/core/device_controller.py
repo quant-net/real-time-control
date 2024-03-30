@@ -1,6 +1,6 @@
-from artiq.experiment import delay, kernel
+from artiq.experiment import delay, kernel, NumberValue
 from artiq.language.units import *
-import json
+import json, os
 
 
 class DeviceController:
@@ -32,12 +32,13 @@ class DeviceController:
 
     def _upload_channel_names(self): 
         try: 
-            with open("/home/quant-net/Documents/artiq/real-time-control/exp/control/device_names.json") as f:
+            filename = os.path.join('/home/quant-net/Documents/artiq/real-time-control/exp','core/device_names.json')
+            with open(filename) as f:
                 d = json.load(f)
                 for k,v in d.items(): 
                     self._device_names.setdefault(v, k)
         except FileNotFoundError: 
-            print("File 'control/device_names.json' does not exist.")
+            print(f"File {filename} does not exist.")
 
     def _setattr_all_devices(self):
         for device_name, device_attrs in self._sequencer.get_device_db().items():
@@ -80,6 +81,14 @@ class DeviceController:
             self._setsetattr_single_device(dev_name)
             setattr(self._sequencer, user_friendly_name, eval(f'self._sequencer.{dev_name}'))
 
+            # Register DDS parameters
+            if user_friendly_name.split('_')[0] == 'dds':                            
+                laser_name = user_friendly_name.split('_')[1]
+                self._sequencer.register_parameter('freq_'+laser_name,
+                                    NumberValue(default=80000000, unit='MHz'))
+                self._sequencer.register_parameter('att_'+laser_name,
+                                    NumberValue(default=30, unit='dB'))
+
     def check_valid_device(self, name):
         for device_name, device_attrs in \
                 self._sequencer.get_device_db().items():
@@ -99,8 +108,7 @@ class DeviceController:
 
     @kernel
     def init_DDS(self):
-        if self.initialize_ad9910:
-            for dds in self.ad9910_sw_devices:
-                dds.init()
-                delay(10 * ms)
-                dds.set()
+        for dds in self.ad9910_sw_devices:
+            dds.init()
+            delay(10 * ms)
+            dds.set()

@@ -1,12 +1,8 @@
-from experiment_interface import ExperimentInterface
-from artiq.language.scan import Scannable, NoScan
+from core.experiment_interface import ExperimentInterface
+from artiq.language.scan import Scannable, RangeScan, NoScan
 from artiq.experiment import portable, kernel, rpc
 from time import time
 import numpy as np
-
-
-class Paused(Exception): 
-    pass 
 
 
 class Scan(ExperimentInterface):
@@ -20,11 +16,15 @@ class Scan(ExperimentInterface):
         self._scan_key = None
         self._n_scan_values = np.int32(0)
         self._n_shots = np.int32(0)
+        self._scannable = [] 
 
     def exp_prepare(self): 
         self.logger.info('preparing scan')
 
-        self._load_scan_values()
+        if not self._load_scan_values():
+            self._ready_to_run = False
+            return
+        
         self.logger.info('loaded scan values')
 
         if getattr(self.root, '_n_scan_values', 0) <= 0: 
@@ -131,27 +131,35 @@ class Scan(ExperimentInterface):
             self._set_counts(counts/n_shots)
             
     def _load_scan_values(self): 
-        scan_param_key = getattr(self.root, "_scan_param_key", None)
-        print("asd")
+        if len(self._scannable) == 0: 
+            self.logger.info('no scannable parameter defined')
+            return False
+
+        scan_name = ''
+        if len(self._scannable) == 1:
+            scan_name = self._scannable[0]
+
+        n_scan = 0
+        for scan_param_name in self._scannable: 
+            scannable = getattr(self, scan_param_name)
+            if not scannable.describe()['ty'] == 'NoScan': 
+                n_scan += 1
+                scan_name = scan_param_name
         
-        if scan_param_key is None: 
-            print("asd")
-            self.pdb.register_parameter('Index', 
-                                    Scannable(default = NoScan(value = 0,repetitions = 1)))
-            
-            self.root._n_shots = 1
-            self.root.no_scan = True
+        if n_scan > 1: 
+            self.logger.info('More than a scan has been selected. Only one is permitted')
+            return False 
 
+        scan_param = getattr(self, scan_name)
+        scan_values = list(scan_param)
+        
+        # Turns ARTIQ scan arguments into lists
+        scan_values = [v for v in scan_values]
+        
+        self._n_scan_values = np.int32(len(scan_values))
+        self._scan_values = np.array(scan_values, dtype=np.float64) 
 
-        else: 
-            scan_param = getattr(self.root, scan_param_key)
-            scan_values = list(scan_param)
-            
-            # Turns ARTIQ scan arguments into lists
-            scan_values = [v for v in scan_values]
-            
-            self._n_scan_values = np.int32(len(scan_values))
-            self._scan_values = np.array(scan_values, dtype=np.float64) 
+        return True
 
     def _initialize_internal_dataset(self): 
         self._data = np.zeros((self._n_scan_values, self._n_shots), 
@@ -252,6 +260,21 @@ class Scan(ExperimentInterface):
         ex. self.register_dataset(dataset)
         '''
         pass
+
+    def register_scan_parameter(self, name, default, start, stop, npoints, tooltip=None):
+        self._scannable.append(name)
+        scan = Scannable([RangeScan(start, stop, npoints),
+                          NoScan(default, 1)])
+        self.register_parameter(name, scan, tooltip=tooltip)
+
+    def register_dataset(self, dataset): 
+        n_results = getattr(self.root, '_n_results', 1) 
+        self.root._dataset = dataset
+        self.root._dataset.attach(self.root)
+        self.root._dataset.init_datasets(self.root._scan_values, n_results)
+        self.logger.info('initialized dataset')
+
+
 
 
 
