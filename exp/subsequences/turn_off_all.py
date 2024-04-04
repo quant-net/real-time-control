@@ -12,25 +12,9 @@ class TurnOffAll(ExperimentInterface):
             self.dc.register_device('dds_'+laser)
 
     @kernel
-    def sequence(self):
-        self.root.core.break_realtime()  
+    def sequence(self):  
         with parallel:
-
-            # EP: Uncomment these lines gives a collision error.  
-
-            # self.root.dds_397.set()
-            # self.root.dds_729.set()
-            # self.root.dds_866.set()
-            # self.root.dds_854.set()
-
-            # self.root.dds_397.set_att(self.max_att)
-            # self.root.dds_729.set_att(self.max_att)
-            # self.root.dds_866.set_att(self.max_att)
-            # self.root.dds_854.set_att(self.max_att)
-            
             self.root.dds_397.sw.off()
             self.root.dds_729.sw.off()
             self.root.dds_866.sw.off()
             self.root.dds_854.sw.off()
-        
-        delay(10*ms)

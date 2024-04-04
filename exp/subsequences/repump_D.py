@@ -4,16 +4,13 @@ from artiq.language.units import *
 
 
 class RepumpD(ExperimentInterface):
-    @reimplement
     def exp_devices(self): 
         self.dc.register_device('dds_866')
         self.dc.register_device('dds_854')
         
-    @reimplement
     def exp_parameters(self):
-        self.pm.register_parameter('duration', 0) 
-        self.pm.register_dds_defaults('dds_866', on_gui=False)
-        self.pm.register_dds_defaults('dds_854', on_gui=False)
+        self.pdb.register_param('duration', 
+                              NumberValue(default=0, unit='ms'))
 
     @kernel
     def sequence(self):  

@@ -1,8 +1,14 @@
+<<<<<<< HEAD
 from core.experiment_interface import *
 from artiq.experiment import NumberValue, parallel, kernel, delay
 from artiq.language.units import * 
 from subsequences.rabi_excitation import RabiExcitation
 from subsequences.trap_frequencies import TrapFrequencies
+=======
+from artiq.experiment import *
+from exp.core.device_controller import DeviceController
+from sequences.utils import camel_to_snake
+>>>>>>> origin/develop
 
 class OpticalPumping(ExperimentInterface):
     @reimplement

@@ -81,6 +81,14 @@ class DeviceController:
             self._setsetattr_single_device(dev_name)
             setattr(self._sequencer, user_friendly_name, eval(f'self._sequencer.{dev_name}'))
 
+            # Register DDS parameters
+            if user_friendly_name.split('_')[0] == 'dds':                            
+                laser_name = user_friendly_name.split('_')[1]
+                self._sequencer.register_parameter('freq_'+laser_name,
+                                    NumberValue(default=80000000, unit='MHz'))
+                self._sequencer.register_parameter('att_'+laser_name,
+                                    NumberValue(default=30, unit='dB'))
+
     def check_valid_device(self, name):
         for device_name, device_attrs in \
                 self._sequencer.get_device_db().items():

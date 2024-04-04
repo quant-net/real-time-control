@@ -1,5 +1,5 @@
 from core.experiment_interface import ExperimentInterface, reimplement 
-from artiq.experiment import NumberValue, EnumerationValue, kernel
+from artiq.experiment import EnumerationValue, kernel
 from artiq.language.units import * 
 
 

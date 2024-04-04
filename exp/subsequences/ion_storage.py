@@ -18,8 +18,8 @@ class IonStorage(ExperimentInterface):
         self.root.dds_866.set_att(self.att_866)
         self.root.dds_866.set(self.freq_866)
         # delay(10 * ms)
-        self.root.dds_397.set_att(self.att_397)
-        self.root.dds_397.set(self.freq_397)
+        self.root.dds_397.set_att(self.att_394)
+        self.root.dds_397.set(self.freq_394)
         # delay(10 * ms)
 
         with parallel: 

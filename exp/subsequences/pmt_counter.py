@@ -7,30 +7,27 @@ import numpy as np
 
 
 class PmtCounter(Scan):    
-    @reimplement
     def exp_devices(self): 
         self.dc.register_device('PMT')
 
-    @reimplement
     def exp_parameters(self):
-        # On gui
-        self.pm.register_parameter('exp_per_point',
+        self.register_parameter('exp_per_point',
                                 NumberValue(default=100, type="int", 
                                     precision=0, scale=1, 
                                     step=1, min=1))
-        self.pm.register_parameter('readout_threshold', 
+        self.register_parameter('readout_time', 
+                                NumberValue(default=1e-3, unit='us'))
+        self.register_parameter('readout_threshold', 
                                 StringValue('0'))
-        self.pm.register_parameter('readout_mode', 
+        self.register_parameter('readout_mode', 
                                 EnumerationValue([
                                     'pmt_states',
                                     'pmt_parity',
                                     'pmt_excitation',
                                     'pmt_total_counts'], 
                                 default='pmt_excitation'))
-        # Not on gui
-        self.pm.register_parameter('readout_duration', 0)
         
-        self.root._n_shots = self.exp_per_point 
+        self.root._n_shots = self.root.exp_per_point 
         
     @reimplement
     def exp_datasets(self):
@@ -45,7 +42,7 @@ class PmtCounter(Scan):
 
     @kernel
     def _get_photon_count(self):
-        edgedetect = self.root.PMT.gate_rising(self.readout_duration)
+        edgedetect = self.root.PMT.gate_rising(self.root.readout_time)
         photon_count = self.root.PMT.count(edgedetect)
         return photon_count
     
