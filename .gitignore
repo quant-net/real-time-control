@@ -1,8 +1,7 @@
 results/
 old/
-data
-last_rid.pyon
-device_db.py
+exp/last_rid.pyon
+exp/device_db.py
 exp/dataset_db.mdb
 exp/dataset_db.mdb-lock
 
