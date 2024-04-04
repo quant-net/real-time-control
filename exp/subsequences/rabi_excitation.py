@@ -1,60 +1,92 @@
-from artiq.experiment import*
-from experiment_scaffold import ExpScaffold
-from subsequences.reset_all import Reset
+from core.experiment_interface import ExperimentInterface, reimplement 
+from artiq.experiment import NumberValue, EnumerationValue, kernel
+from artiq.language.units import * 
 
 
-class RabiExcitation(EnvExperiment):
-    def build(self):
-        self.setattr_device('core')
-        self.setattr_device('urukul0_ch1')
+class RabiExcitation(ExperimentInterface):
+    @reimplement
+    def exp_devices(self): 
+        self.dc.register_device('dds_729')
+
+    @reimplement        
+    def exp_parameters(self):
+        # non on gui
+        for n in range(9):
+            self.pm.register_parameter(f'carrier_{n}', 0)
+        self.pm.register_parameter('carrier', 'S-1/2D-1/2')
+        self.pm.register_parameter('sideband', '')
+        self.pm.register_parameter('duration', 0)
+        self.pm.register_parameter('order', 0)
+        self.pm.register_dds_defaults('dds_729', on_gui=False)
+
+    @reimplement
+    def exp_sequences(self):
+        from subsequences.trap_frequencies import TrapFrequencies
+        self.register_sequence(TrapFrequencies(self))
+
+    @reimplement
+    def exp_prepare(self):
+        try: 
+            updated_729_freq = self.calc_frequency(self.carrier, self.sideband, self.order)
+        except Exception as e: 
+            self.logger.warning('%s', str(e))
+            self.root._is_prepared = False
+            return
         
-        self.es = ExpScaffold(self)
+        self.freq_729 = updated_729_freq
 
-        # Device registration
-        # self.es.register_dds('dds_729')
-
-        # Parameter registration  
-        # self.setattr_argument(f'd729_frequency', 
-        #                 NumberValue(ndecimals=2, default=0, unit='MHz'))
-        # self.setattr_argument(f'd729_amplitude', 
-        #                 NumberValue(ndecimals=2, max=1))
-        # self.setattr_argument(f'd729_phase', 
-        #                 NumberValue(ndecimals=2, default=0))
-        # self.setattr_argument(f'd729_duration', 
-        #                 NumberValue(ndecimals=2, default=1, unit='ms'))
+    def calc_frequency(self, carrier='S-1/2D-1/2', sideband=None, order=0):
+        '''calculates the frequency of the 729 drive from the carriers and sidebands
+        in the parameter vault
+        '''
+        carrier_cache = {'S+1/2D-3/2':'carrier0',
+                        'S-1/2D-5/2':'carrier1',
+                        'S+1/2D-1/2':'carrier2',
+                        'S-1/2D-3/2':'carrier3',
+                        'S+1/2D+1/2':'carrier4',
+                        'S-1/2D-1/2':'carrier5',
+                        'S+1/2D+3/2':'carrier6',
+                        'S-1/2D+1/2':'carrier7',
+                        'S+1/2D+5/2':'carrier8',
+                        'S-1/2D+3/2':'carrier9'}
         
+        sideband_cache = {'radiofrequency': 'RF_frequency', 
+                          'axial': 'axial_frequency', 
+                          'radial_1': 'radial_1_frequency', 
+                          'radial_2': 'radial_2_frequency'}
+        
+        freq = getattr(self, carrier_cache[carrier], None)
+        if freq is None: 
+            raise Exception('carrier not found') 
 
-    def prepare(self, **kwargs):
-        # TODO
-        # Load parameter current value 
+        if order != 0 :
+            sideband_freq = getattr(self.TrapFrequencies, sideband_cache[sideband], None)
+            if sideband_freq is None: 
+                raise Exception('sideband not found') 
 
-        print(dir(self.es))
-        print(self.d729_amplitude)
-        #print(self.urukul0_ch1.get_amplitude())
-        pass
-
+            freq = freq + 1.0*sideband_freq*order
+        return freq
 
     @kernel
-    def run(self):
-        
-        # TODO 
-        # Can we push this boilerplate code in a ExpScaffold run function in an elegant way?
-        pass
+    def sequence(self):  
+        self.root.dds_729.set_att(self.att_729)
+        self.root.dds_729.set(self.freq_729)
+        # delay(10 * ms)
 
-        #Reset.reset_all(self)
-        #self.init_devices()
-        # #self.urukul0_ch0.sw.init()
-        # #self.urukul0_ch1.power_down()
-        # delay(1*s)
-        # self.urukul0_ch1.sw.off()
-        # self.urukul0_ch1.set_frequency(self.d729_frequency)
-        # self.urukul0_ch1.set_amplitude(self.d729_amplitude)
-        # self.urukul0_ch1.set_phase(self.d729_phase)
-        
-        # while True:
-        #     self.core.break_realtime()
-        #     self.urukul0_ch1.sw.pulse(self.d729_duration*ms)
-        #     #self.urukul0_ch1.set_att(0*dB)
-        #     self.urukul0_ch1.sw.off()
-        #     delay(1*us)
-            
+        self.root.dds_729.sw.pulse(self.duration)
+
+    @staticmethod
+    def register_729_carrier(pm): 
+        pm.register_parameter('carrier', 
+                                   EnumerationValue([
+                                        'S+1/2D-3/2',
+                                        'S-1/2D-5/2',
+                                        'S+1/2D-1/2',
+                                        'S-1/2D-3/2',
+                                        'S+1/2D+1/2',
+                                        'S-1/2D-1/2',
+                                        'S+1/2D+3/2',
+                                        'S-1/2D+1/2',
+                                        'S+1/2D+5/2',
+                                        'S-1/2D+3/2'], 
+                                        default='S-1/2D-1/2'))

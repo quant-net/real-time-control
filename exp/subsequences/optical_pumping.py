@@ -1,85 +1,48 @@
-from artiq.experiment import *
-from exp.control.device_controller import DeviceController
-from sequences.utils import camel_to_snake
+from core.experiment_interface import *
+from artiq.experiment import NumberValue, parallel, kernel, delay
+from artiq.language.units import * 
+from subsequences.rabi_excitation import RabiExcitation
+from subsequences.trap_frequencies import TrapFrequencies
 
+class OpticalPumping(ExperimentInterface):
+    @reimplement
+    def exp_parameters(self):
+        self.pm.register_parameter('att_729', NumberValue(0, 'dB'))
+        self.pm.register_dds_defaults('dds_866')
+        self.pm.register_dds_defaults('dds_854')
+        self.pm.register_parameter('duration', 
+                              NumberValue(default=5e-6, unit='us'))
+        self.pm.register_parameter('additional_repump_duration', 
+                              NumberValue(default=5e-6, unit='us'))
+        self.pm.register_parameter('order', 
+                                   NumberValue(0, type='int', precision=0, scale=1, step=1))
+        
+        RabiExcitation.register_729_carrier(self.pm)
+        TrapFrequencies.register_trap_sideband(self.pm)
 
-class OpticalPumping(HasEnvironment):
-    def build(self):
-        self.class_name = camel_to_snake(f'{__class__.__name__}')
-        self.devices = ('dds_729', 'dds_854', 'dds_866')
-        self.dc = DeviceController(self)
+    @reimplement 
+    def exp_sequences(self):
+        from subsequences.repump_D import RepumpD
+        self.register_sequence(RabiExcitation(self))
+        self.register_sequence(RepumpD(self))
 
-        for d in self.devices:
-            self.setattr_argument(d, StringValue(default='unk'))
-            for dds_attr in self.dc.dds_attrs:
-                self.setattr_argument(
-                    f'{d}_{dds_attr}', NumberValue(ndecimals=2, default=1))
-                self.setattr_argument(
-                    f'{__class__.__name__}_{d}_{dds_attr}',
-                    NumberValue(ndecimals=2, default=self.dc.unset_attr))
+    @reimplement
+    def exp_prepare(self):
+        self.RabiExcitation.duration = self.duration
+        self.RabiExcitation.carrier = self.carrier
+        self.RabiExcitation.seideband = self.sideband
+        self.RabiExcitation.order = self.order 
+        self.RabiExcitation.att_729 = self.att_729
 
-        self.setattr_argument(
-            f'optical_pumping_time',
-            NumberValue(ndecimals=2, default=1, unit='us'))
-        self.setattr_argument(
-            f'optical_pumping_continuous_time',
-            NumberValue(ndecimals=2, default=1, unit='us'))
-        self.setattr_argument(
-            f'optical_pumping_repump_additional_time',
-            NumberValue(ndecimals=2, default=1, unit='us'))
-
-    def prepare(self, **kwargs):
-        # Test only
-        if kwargs.get('test') is True:
-            self.dds_729 = 'urukul0_ch0'
-            self.dds_854 = 'urukul0_ch1'
-            self.dds_866 = 'urukul0_ch2'
-
-        self.attrs = []
-        self.active_devices = []
-
-        for device_name in self.devices:
-            attrs = []
-            global_device_ref = f'self.{device_name}'
-            local_device_ref = f'self.{class_name}_{device_name}'
-            physical_device = eval(global_device_ref)
-            self.dc.setattr_device(physical_device)
-            ref = self.dc._get_device_reference(physical_device)
-            self.active_devices.append(ref)
-
-            for attr in self.dc.dds_attrs:
-                local_attr_value = eval(f'{local_device_ref}_{attr}')
-                if local_attr_value == self.dc.unset_attr:
-                    attrs.append(eval(f'{global_device_ref}_{attr}'))
-                else:
-                    attrs.append(local_attr_value)
-            self.attrs.append(attrs)
-
-        start = 0
-        self.repump_time_854 = (
-            self.optical_pumping_continuous_time
-            + self.optical_pumping_repump_additional_time)
-        self.repump_time_866 = (
-            self.optical_pumping_continuous_time
-            + (2 * self.optical_pumping_repump_additional_time))
-
-        self.durations = [
-            self.optical_pumping_continuous_time,
-            self.repump_time_854,
-            self.repump_time_866,
-        ]
+        total_duration = self.duration + self.additional_repump_duration
+        self.RepumpD.duration = total_duration
+        self.RepumpD.freq_866 = self.freq_866
+        self.RepumpD.freq_854 = self.freq_854
+        self.RepumpD.att_866 = self.att_866
+        self.RepumpD.att_854 = self.att_854
 
     @kernel
-    def run(self):
-        for idx in range(len(self.optical_pumping_active_devices)):
-            ref = self.dc.init_DDS(
-                self.optical_pumping_active_devices[idx],
-                self.optical_pumping_attrs[idx])
-
-        self.core.break_realtime()
-
-        with parallel:
-             for idx in range(len(self.optical_pumping_active_devices)):
-                 self.optical_pumping_active_devices[idx].sw.on()
-                 delay(self.optical_pumping_durations[idx])
-                 self.optical_pumping_active_devices[idx].sw.off()
+    def sequence(self):  
+        with parallel: 
+            self.root.dds_729.sw.pulse(self.duration)
+            self.RepumpD.sequence()
