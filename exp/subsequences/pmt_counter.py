@@ -7,19 +7,21 @@ import numpy as np
 
 
 class PmtCounter(Scan):    
+    @reimplement
     def exp_devices(self): 
-        self.dc.register_device('PMT')
+        self.dm.register_device('PMT')
 
+    @reimplement
     def exp_parameters(self):
-        self.register_parameter('exp_per_point',
+        self.pm.register_parameter('exp_per_point',
                                 NumberValue(default=100, type="int", 
                                     precision=0, scale=1, 
                                     step=1, min=1))
-        self.register_parameter('readout_time', 
+        self.pm.register_parameter('readout_time', 
                                 NumberValue(default=1e-3, unit='us'))
-        self.register_parameter('readout_threshold', 
+        self.pm.register_parameter('readout_threshold', 
                                 StringValue('0'))
-        self.register_parameter('readout_mode', 
+        self.pm.register_parameter('readout_mode', 
                                 EnumerationValue([
                                     'pmt_states',
                                     'pmt_parity',
@@ -27,7 +29,7 @@ class PmtCounter(Scan):
                                     'pmt_total_counts'], 
                                 default='pmt_excitation'))
         
-        self.root._n_shots = self.root.exp_per_point 
+        self.root._n_shots = self.exp_per_point 
         
     @reimplement
     def exp_datasets(self):
@@ -36,13 +38,11 @@ class PmtCounter(Scan):
 
     @kernel
     def sequence(self, idx_scan_value, scan_value, idx_shot):
-        # Apparently it doesn't work w/o break realtime... 
-        self.root.core.break_realtime()
         return self._get_photon_count()
 
     @kernel
     def _get_photon_count(self):
-        edgedetect = self.root.PMT.gate_rising(self.root.readout_time)
+        edgedetect = self.root.PMT.gate_rising(self.readout_time)
         photon_count = self.root.PMT.count(edgedetect)
         return photon_count
     

@@ -6,31 +6,29 @@ from artiq.language.units import *
 class DopplerCooling(ExperimentInterface):
     @reimplement
     def exp_devices(self): 
-        self.dc.register_device('dds_866')
-        self.dc.register_device('dds_854')
-        self.dc.register_device('dds_397')
+        self.dm.register_device('dds_866')
+        self.dm.register_device('dds_854')
+        self.dm.register_device('dds_397')
     
     @reimplement
     def exp_parameters(self):
         self.pm.register_dds_defaults('dds_866')
         self.pm.register_dds_defaults('dds_854')
         self.pm.register_dds_defaults('dds_397')
-        self.pm.register_parameter('duration', 
-                              NumberValue(default=0, unit='ms'))
+        self.pm.register_parameter('duration', NumberValue(0, 'ms'))
+        self.pm.register_parameter('repumpers_duration', NumberValue(0, 'ms'))
 
     @kernel
-    def sequence(self):  
+    def sequence(self):
+        delay(10 * ns) 
         self.root.dds_866.set_att(self.att_866)
-        self.root.dds_866.set(self.freq_866)
-        # delay(10 * ms)
+        self.root.dds_866.set_frequency(self.freq_866)
         self.root.dds_397.set_att(self.att_397)
-        self.root.dds_397.set(self.freq_397)
-        # delay(10 * ms)
+        self.root.dds_397.set_frequency(self.freq_397)
         self.root.dds_854.set_att(self.att_854)
-        self.root.dds_854.set(self.freq_854)
-        # delay(10 * ms)
+        self.root.dds_854.set_frequency(self.freq_854)
 
         with parallel: 
             self.root.dds_397.sw.pulse(self.duration)
-            self.root.dds_866.sw.pulse(self.duration)
-            self.root.dds_854.sw.pulse(self.duration)
+            self.root.dds_866.sw.pulse(self.repumpers_duration)
+            self.root.dds_854.sw.pulse(self.repumpers_duration)

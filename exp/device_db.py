@@ -6,7 +6,6 @@ device_db = {
         "type": "local",
         "module": "artiq.coredevice.core",
         "class": "Core",
-        #"arguments": {"host": core_addr, "ref_period": 1e-09,  "target": "or1k"},
         "arguments": {"host": core_addr, "ref_period": 1e-09},
     },
     "core_log": {

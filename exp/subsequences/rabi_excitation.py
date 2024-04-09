@@ -1,12 +1,12 @@
 from core.experiment_interface import ExperimentInterface, reimplement 
 from artiq.experiment import EnumerationValue, kernel
 from artiq.language.units import * 
-
+from subsequences.trap_frequencies import TrapFrequencies
 
 class RabiExcitation(ExperimentInterface):
     @reimplement
     def exp_devices(self): 
-        self.dc.register_device('dds_729')
+        self.dm.register_device('dds_729')
 
     @reimplement        
     def exp_parameters(self):
@@ -21,7 +21,6 @@ class RabiExcitation(ExperimentInterface):
 
     @reimplement
     def exp_sequences(self):
-        from subsequences.trap_frequencies import TrapFrequencies
         self.register_sequence(TrapFrequencies(self))
 
     @reimplement
@@ -71,8 +70,6 @@ class RabiExcitation(ExperimentInterface):
     def sequence(self):  
         self.root.dds_729.set_att(self.att_729)
         self.root.dds_729.set(self.freq_729)
-        # delay(10 * ms)
-
         self.root.dds_729.sw.pulse(self.duration)
 
     @staticmethod

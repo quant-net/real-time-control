@@ -4,22 +4,26 @@ from artiq.language.units import *
 
 
 class RepumpD(ExperimentInterface):
+    @reimplement
     def exp_devices(self): 
-        self.dc.register_device('dds_866')
-        self.dc.register_device('dds_854')
+        self.dm.register_device('dds_866')
+        self.dm.register_device('dds_854')
         
+    @reimplement
     def exp_parameters(self):
-        self.pdb.register_param('duration', 
+        self.pm.register_parameter('duration', 
                               NumberValue(default=0, unit='ms'))
+        self.pm.register_dds_defaults('dds_866')
+        self.pm.register_dds_defaults('dds_854')
 
     @kernel
     def sequence(self):  
+        # delay(10 * ns) 
+        self.core.break_realtime()
         self.root.dds_866.set_att(self.att_866)
         self.root.dds_866.set(self.freq_866)
-        # delay(10 * ms)
         self.root.dds_854.set_att(self.att_854)
         self.root.dds_854.set(self.freq_854)
-        # delay(10 * ms)
 
         with parallel: 
             self.root.dds_866.sw.pulse(self.duration)

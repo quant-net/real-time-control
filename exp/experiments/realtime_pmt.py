@@ -7,7 +7,7 @@ from artiq.language.scan import Scannable, NoScan
 class RealtimePmt(Scan, Experiment):
     @reimplement    
     def exp_devices(self): 
-        self.dc.register_device('PMT')
+        self.dm.register_device('PMT')
 
     @reimplement
     def exp_parameters(self):

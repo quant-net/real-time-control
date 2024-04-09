@@ -81,9 +81,8 @@ class Scan(ExperimentInterface):
         n_scan_values = self._n_scan_values 
         scan_values = self._scan_values
         n_shots = self._n_shots
-
-        # Break realtime before running the sequence 
-        self.core.break_realtime()
+ 
+        self.core.reset()
 
         # Callbacks    
         self.logger.info('calling initialize_devices()')
@@ -108,12 +107,13 @@ class Scan(ExperimentInterface):
         self.set_devices_before_scan_value(self._idx_scan, scan_value)
         self.run_before_scan_value(self._idx_scan, scan_value)
 
-        # Break realtime before running the sequence 
-        self.core.break_realtime()
-
         # n_shots loop of sequence()
         counts = np.int32(0)
         for n in range(n_shots): 
+
+            # Break realtime before running the sequence 
+            self.core.break_realtime()
+
             # Turn everything off 
             if self.root.enable_turn_off_all: 
                 self.TurnOffAll.sequence()
@@ -192,7 +192,6 @@ class Scan(ExperimentInterface):
         """ Callback function
         Runs during initialization, after scan values have been loaded. 
         Used to initialize the devices.
-        It has a default behaviour. 
         """
     
     @portable

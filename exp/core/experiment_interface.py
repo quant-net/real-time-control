@@ -1,6 +1,8 @@
 from artiq.experiment import HasEnvironment, portable, kernel
-from core.device_controller import DeviceController
+from artiq.language.core import now_mu
+from core.device_manager import DeviceManager
 from core.parameter_manager import ParameterManager
+from core.time_manager import TimeManager
 import logging
 
 def reimplement(method): 
@@ -14,6 +16,8 @@ def reimplement(method):
     return call_super_method_first
 
 class ExperimentInterface(HasEnvironment):
+    enable_time_profiling = True 
+
     def __init__(self, managers_or_parent, *args, **kwargs):
         # Check is this is a subsequence or a top level experiment
         if isinstance(managers_or_parent, tuple): 
@@ -53,9 +57,11 @@ class ExperimentInterface(HasEnvironment):
     def _init_managers(self): 
         self.pm = ParameterManager(self)
         if self.is_subsequence:
-            self.dc = self.root.dc 
+            self.dm = self.root.dm 
+            self.tm = self.root.tm 
         else: 
-            self.dc = DeviceController(self)
+            self.dm = DeviceManager(self)
+            self.tm = TimeManager(self)
 
     def initialize_experiment(self, *args, **kwargs): 
         '''
@@ -87,8 +93,8 @@ class ExperimentInterface(HasEnvironment):
             self.logger.info('experiment built')
             return 
 
-        # DC internal initilization
-        self.dc.setup_devices()
+        # Internal function of device controller
+        self.dm.setup_devices()
 
         self.logger.info('experiment built')
 
@@ -111,6 +117,14 @@ class ExperimentInterface(HasEnvironment):
         self.logger.info('running sequence...') 
         self.sequence()
         self.logger.info('sequence terminated') 
+
+    # @kernel
+    def register_event(self, device, method, arg): 
+        timestamp = 0 #now_mu()
+        self.tm.event(timestamp, device, method, arg)
+
+    def register_sequence(self, sequence):
+        setattr(self, sequence.name, sequence)
 
     # Callback methods *****************************************************
     def exp_sequences(self):
@@ -142,5 +156,4 @@ class ExperimentInterface(HasEnvironment):
     def sequence(self):
         pass 
 
-    def register_sequence(self, sequence):
-        setattr(self, sequence.name, sequence)
+
