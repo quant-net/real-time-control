@@ -28,6 +28,7 @@ class StatePreparation(EnvExperiment):
 class StatePreparationEnv(HasEnvironment):
 
     def build(self, dc=None):
+        self.class_name = f'{__class__.__name__}'.replace('Env', '')
         self.setattr_device('core')
         if dc is None:
             self.dc = DeviceController(self)
@@ -41,24 +42,32 @@ class StatePreparationEnv(HasEnvironment):
         self.repumpD = RepumpD(self)
 
         self.setattr_argument(
-            'enable_precooling_sideband_option_0', BooleanValue(default=True))
+            'enable_precooling_sideband_option_0', BooleanValue(default=True),
+            group=f'{self.class_name}')
         self.setattr_argument(
-            'enable_precooling_sideband_option_1', BooleanValue(default=True))
+            'enable_precooling_sideband_option_1', BooleanValue(default=True),
+            group=f'{self.class_name}')
         self.setattr_argument(
-            'enable_precooling_sideband_option_2', BooleanValue(default=True))
+            'enable_precooling_sideband_option_2', BooleanValue(default=True),
+            group=f'{self.class_name}')
         self.setattr_argument(
-            'enable_precooling_optical_pumping', BooleanValue(default=True))
+            'enable_precooling_optical_pumping', BooleanValue(default=True),
+            group=f'{self.class_name}')
         self.setattr_argument(
-            'enable_precooling_sideband', BooleanValue(default=True))
+            'enable_precooling_sideband', BooleanValue(default=True),
+            group=f'{self.class_name}')
         self.setattr_argument(
-            'enable_cooling_sideband', BooleanValue(default=True))
+            'enable_cooling_sideband', BooleanValue(default=True),
+            group=f'{self.class_name}')
 
         self.setattr_argument(
             f'precooling_sideband_cycles',
-            NumberValue(ndecimals=0, scale=1, step=1, default=1, type='int', min=1))
+            NumberValue(ndecimals=0, scale=1, step=1, default=1, type='int', min=1),
+            group=f'{self.class_name}')
         self.setattr_argument(
             f'sideband_cooling_cycles',
-            NumberValue(ndecimals=0, scale=1, step=1, default=1, type='int', min=1))
+            NumberValue(ndecimals=0, scale=1, step=1, default=1, type='int', min=1),
+            group=f'{self.class_name}')
 
     def prepare(self, **kwargs):
         sequences_with_devices = (self.repumpD, self.doppler_cooling, self.optical_pumping, self.sideband_cooling)

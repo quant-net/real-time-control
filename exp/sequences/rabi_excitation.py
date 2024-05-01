@@ -6,7 +6,9 @@ from sequences.utils import camel_to_snake
 
 class RabiExcitation(HasEnvironment):
     def build(self):
-        self.class_name = camel_to_snake(f'{__class__.__name__}')
+        self.class_name = f'{__class__.__name__}'
+        self.class_prefix_name = camel_to_snake(self.class_name)
+
         self.devices = ('dds_729',)
         self.dc = DeviceController(self)
 
@@ -15,24 +17,24 @@ class RabiExcitation(HasEnvironment):
             for dds_attr in self.dc.dds_attrs:
                 self.setattr_argument(
                     f'{d}_{dds_attr}',
-                    NumberValue(ndecimals=2, default=1))
+                    NumberValue(precision=2, default=1))
                 self.setattr_argument(
-                    f'{class_name}_{d}_{dds_attr}',
-                    NumberValue(ndecimals=2, default=self.dc.unset_attr),
-                    group=f'{class_name}')
+                    f'{self.class_prefix_name}_{d}_{dds_attr}',
+                    NumberValue(precision=2, default=self.dc.unset_attr),
+                    group=f'{self.class_name}')
 
         self.setattr_argument(
             f'rabi_excitation_time',
-            NumberValue(ndecimals=2, default=1, unit='us'),
-            group=f'{class_name}')
+            NumberValue(precision=2, default=1, unit='us'),
+            group=f'{self.class_name}')
         self.setattr_argument(
             f'rabi_excitation_phase',
-            NumberValue(ndecimals=2, default=1, unit='us'),
-            group=f'{class_name}')
+            NumberValue(precision=2, default=1, unit='us'),
+            group=f'{self.class_name}')
         self.setattr_argument(
             'rabi_excitation_use_modified_dds',
             BooleanValue(False),
-            group=f'{class_name}')
+            group=f'{self.class_name}')
 
         self.amplitude_off = 0*dB
         self.frequency_advance_time = 6*us

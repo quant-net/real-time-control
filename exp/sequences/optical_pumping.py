@@ -5,7 +5,9 @@ from sequences.utils import camel_to_snake
 
 class OpticalPumping(HasEnvironment):
     def build(self):
-        self.class_name = camel_to_snake(f'{__class__.__name__}')
+        self.class_name = f'{__class__.__name__}'
+        self.class_prefix_name = camel_to_snake(self.class_name)
+
         self.devices = ('dds_729', 'dds_854', 'dds_866')
         self.dc = DeviceController(self)
 
@@ -13,20 +15,24 @@ class OpticalPumping(HasEnvironment):
             self.setattr_argument(d, StringValue(default='unk'))
             for dds_attr in self.dc.dds_attrs:
                 self.setattr_argument(
-                    f'{d}_{dds_attr}', NumberValue(ndecimals=2, default=1))
+                    f'{d}_{dds_attr}', NumberValue(precision=2, default=1))
                 self.setattr_argument(
-                    f'{__class__.__name__}_{d}_{dds_attr}',
-                    NumberValue(ndecimals=2, default=self.dc.unset_attr))
+                    f'{self.class_prefix_name}_{d}_{dds_attr}',
+                    NumberValue(precision=2, default=self.dc.unset_attr),
+                    group=f'{self.class_name}')
 
         self.setattr_argument(
             f'optical_pumping_time',
-            NumberValue(ndecimals=2, default=1, unit='us'))
+            NumberValue(precision=2, default=1, unit='us'),
+            group=f'{self.class_name}')
         self.setattr_argument(
             f'optical_pumping_continuous_time',
-            NumberValue(ndecimals=2, default=1, unit='us'))
+            NumberValue(precision=2, default=1, unit='us'),
+            group=f'{self.class_name}')
         self.setattr_argument(
             f'optical_pumping_repump_additional_time',
-            NumberValue(ndecimals=2, default=1, unit='us'))
+            NumberValue(precision=2, default=1, unit='us'),
+            group=f'{self.class_name}')
 
     def prepare(self, **kwargs):
         # Test only
