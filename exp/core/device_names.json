@@ -1,0 +1,9 @@
+{
+    "ttl0": "PMT",
+    "ttl1": "PMT_realtime",
+
+    "urukul0_ch0": "dds_729",
+    "urukul0_ch1": "dds_397",
+    "urukul0_ch2": "dds_866",
+    "urukul0_ch3": "dds_854"
+}
