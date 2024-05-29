@@ -1,16 +1,17 @@
-from core.experiment_interface import reimplement, ExperimentInterface
+from core.experiment_interface import ExperimentInterface, reimplement
 from artiq.experiment import kernel
 from artiq.language.units import *
 
-class PmtCounter(ExperimentInterface):    
+
+class PmtCounter(ExperimentInterface):
     @reimplement
-    def exp_devices(self): 
+    def exp_devices(self):
         self.dm.register_device('PMT')
 
     @reimplement
     def exp_parameters(self):
         self.pm.register_parameter('readout_duration', 0.0)
-        #self.pm.db.save_registered_parameters()
+        # self.pm.db.save_registered_parameters()
 
     @kernel
     def sequence(self):
