@@ -2,16 +2,17 @@ from core.experiment_interface import ExperimentInterface, reimplement
 from artiq.experiment import parallel, kernel, sequential, delay
 from artiq.language.units import *
 
+
 class TurnOffAll(ExperimentInterface):
-    laser_name = ['729', '397', '866', '854'] 
+    laser_name = ['729', '397', '866', '854']
 
     @reimplement
-    def exp_devices(self): 
+    def exp_devices(self):
         for laser in self.laser_name:
             self.dm.register_device('dds_'+laser)
 
     @kernel
-    def sequence(self):  
+    def sequence(self):
         with parallel:
             with sequential:
                 self.root.dds_397.set(0.0)
@@ -25,10 +26,6 @@ class TurnOffAll(ExperimentInterface):
             with sequential:
                 self.root.dds_854.set(0.0)
                 self.root.dds_854.sw.off()
+
             # For testing:
-            delay(5*us)
-        
-            
-            
-            
-            
+            delay(5 * us)

@@ -1,10 +1,10 @@
 from core.analysis.SD_transitions import sdTransitions, fitter
 import numpy
-import time 
+import time
 
 
-class sdTracker: 
-    def __init__(self): 
+class sdTracker:
+    def __init__(self):
         self.start_time = time.time()
         self.sd_transitions = sdTransitions()
         self.fitter = fitter()
@@ -15,15 +15,15 @@ class sdTracker:
 
     def set_lines(self, lines):
         '''takes the names and frequencies of two lines and performs tracking'''
-        if not len(lines) == 2: 
+        if not len(lines) == 2:
             raise Exception("Please provide measurement for two lines")
-        
+
         name1, f1 = lines[0]
         name2, f2 = lines[1]
         if name1 not in self.sd_transitions.transitions() or name2 not in self.sd_transitions.transitions():
             raise Exception("Lines do not match known transitions")
         if name1 == name2: raise Exception("Provided measurements must be of different lines")
-        
+
         B, freq = self.sd_transitions.energies_to_magnetic_field( ( (name1,f1),(name2,f2) ))
         self.set_measurements_with_bfield_and_line_center(B, freq)
 
@@ -45,6 +45,6 @@ class sdTracker:
         center = self.line_center[-1]
         result = self.sd_transitions.get_transition_energies(B, center)
 
-        for name,freq in result:
+        for name, freq in result:
             lines.append((name, freq))
         return lines
