@@ -1,6 +1,5 @@
 from artiq.experiment import *
 from dataclasses import dataclass
-from pathlib import Path
 from sipyco import pyon
 from typing import Optional
 
@@ -30,28 +29,35 @@ class ParameterManager:
         if isinstance(value_or_processor,
                       (NoDefault, PYONValue, BooleanValue, EnumerationValue,
                        NumberValue, StringValue, Scannable)):
-            self.logger.debug(f'{self._sequencer.name} registers parameter {key}')
+            self.logger.debug(f'{self._sequencer.name} '
+                              'registers parameter {key}')
 
             key_name_in_sequence = self.set_full_name(key)
-            v = self.db._registered_params.get(key_name_in_sequence)
+            print(key, self.db._registered_params)
+            v = self.db._registered_params.get(key_name_in_sequence, None)
 
             if not isinstance(value_or_processor, Scannable):
+                if v is None:
+                    v = self.db._registered_params.get(key, None)
                 if v:
                     value_or_processor.default_value = v
-                    print('Loadded:', key_name_in_sequence, v, self.db._registered_params)
-                self.db.register_param(key_name_in_sequence, value_or_processor.default_value)
+                self.db.register_param(
+                    key_name_in_sequence, value_or_processor.default_value)
             else:
-
                 print(key_name_in_sequence, value_or_processor)
-            self._sequencer.setattr_argument(key_name_in_sequence, value_or_processor, self._sequencer.name, tooltip)
-            setattr(self._sequencer, key, getattr(self._sequencer, key_name_in_sequence))
+
+            self._sequencer.setattr_argument(key_name_in_sequence,
+                                             value_or_processor,
+                                             self._sequencer.name,
+                                             tooltip)
+            setattr(self._sequencer, key,
+                    getattr(self._sequencer, key_name_in_sequence))
 
         else:
             setattr(self._sequencer, key, value_or_processor)
             self.db.register_param(key, value_or_processor)
         self.logger.info(f"Registering param: {key}, {value_or_processor}")
         # print("Registering param", key, value_or_processor)
-
 
     def register_dds_defaults(self, dds_name, on_gui=True):
         laser_name = dds_name.split('_')[1]
@@ -76,7 +82,7 @@ class ParamNotDefined(Exception):
 class Parameter:
     name: str
     value: int | float | str
-    previous_value: Optional[int | float | str] = None
+    # previous_value: Optional[int | float | str] = None
 
 
 class ParameterJSONEncoder(json.JSONEncoder):
@@ -91,52 +97,50 @@ class ParameterJSONDecoder(json.JSONDecoder):
         super().__init__(object_hook=self.object_hook)
 
     def object_hook(self, json_data):
-        db = {}
-
-        if isinstance(json_data, dict) and 'name' in json_data.keys():
-            db = Parameter(json_data['name'], json_data['value'])
-
-        # TODO: Failing here
-
-        return db # Parameter(json_data['name'], json_data['value'])#, json_data['previous_value'])
+        db = None
+        if isinstance(json_data, dict) and 'device_name' in json_data.keys():
+            db = Parameter(json_data.get('device_name'),
+                           json_data.get('value'))
+            return db
+        print('test!!', db)
+        return json_data
 
 
 class ParameterDatabase:
     def __init__(self, sequencer):
+        self.db_path = 'control/parameter_database.json'
         self._sequencer = sequencer
         self._registered_params = {}
-        # self.deserialize()
+        self.deserialize()
         self.load_registered_parameters(self._sequencer)
 
     def get_param(self, name: str) -> Parameter | None:
         for p in self._database:
             if p.name == name:
-                return  p
+                return p
         return None
 
     def get_param_reference(self, name):
         return eval(f'self._sequencer.{name}')
 
     def serialize(self):
-        with open('control/parameter_database.json', 'w+') as f:
-            #print(self._database)
+        with open(self.db_path, 'w+') as f:
             json.dump(self._database, f, cls=ParameterJSONEncoder,
                       indent=4, sort_keys=True)
 
     def deserialize(self):
         try:
-            with open('control/parameter_database.json', 'r') as f:
-                db = json.load(f, cls=ParameterJSONDecoder)
-                self._database = db
+            with open(self.db_path, 'r') as f:
+                self._database = json.load(f, cls=ParameterJSONDecoder)
         except FileNotFoundError as e:
             print("test", e)
             self._database = []
 
-
     def register_param(self, key, processor=None, group=None, show='auto'):
         # Check if the parameter already exist
 
-        # if show == 'auto' and getattr(self._sequencer, key, None) is not None:
+        # if show == 'auto' and getattr(
+        #    self._sequencer, key, None) is not None:
         #     return
         # if show is False:
         #     self._sequencer._hidden_arguments[key] = True
@@ -146,7 +150,7 @@ class ParameterDatabase:
         #     (hasattr(self._sequencer, key) and\
         #     getattr(self._sequencer, key) is not None):
         #     return
-        #pass
+        # pass
         # print(key, processor.value)
         self._registered_params[key] = processor
 
@@ -155,12 +159,12 @@ class ParameterDatabase:
     #     if param is None:
     #         pass
     #         # TODO
-    #         # Non funziona per liste di parametri come nel caso di uno scannable parameter
+    #         # Non funziona per liste di parametri come nel caso di
+    #         #  uno scannable parameter
     #         # p = Parameter(key, processor.default_value)
     #         # self._database.append(p)
     #     else:
     #         setattr(self._sequencer, key, param.value())
-
 
     def get_root_sequence_name(self, sequence):
         sequence_name = sequence.name
@@ -178,13 +182,12 @@ class ParameterDatabase:
                 expid = hf['expid'][()]
                 expid = pyon.decode(expid)
                 arguments = expid.get('arguments')
-                print(arguments)
+                # print(arguments)
         return arguments
 
     def save_file(self, filename, data):
         with h5py.File(filename, 'w') as hf:
             expid = pyon.encode(data)
-            print(data)
             hf['expid'] = expid
 
     def save_registered_parameters(self, sequence):
@@ -214,7 +217,7 @@ class ParameterDatabase:
                 global_args[k] = v
 
             for key, value_or_processor in self._registered_params.items():
-                print('@@@', key, value_or_processor)
+                # print('@@@', key, value_or_processor)
                 arguments[key] = value_or_processor
                 global_args[key] = value_or_processor
 
@@ -227,24 +230,27 @@ class ParameterDatabase:
     def load_registered_parameters(self, sequence):
         root_sequence_name = self.get_root_sequence_name(sequence)
 
-        global_filename = '_params.h5'
-        filename = f'{root_sequence_name}{global_filename}'
+        filename = f'{root_sequence_name}_params.h5'
 
         try:
             arguments = self.get_arguments_from_h5(filename)
+
+            # If no local sequence level arguments, read from global DB
             if not arguments:
-                 arguments = self.get_arguments_from_h5(global_filename)
+                arguments = {
+                    p.name: p.value
+                    for p in self._database.get('device_params')
+                }
+
             for k, v in arguments.items():
                 self._registered_params[k] = v
-            #print(self._registered_params)
-                    #print(f'K,V in {filename}', k, v)
         except Exception:
             pass
 
-
     # def register_scan_param(self, key, start, stop, npoints, *, show='auto',
     #                         randomize=False, seed=None, min=None, max=None,
-    #                         interface_step=None, unit="", scale=None, precision=2):
+    #                         interface_step=None, unit="",
+    #                         scale=None, precision=2):
     #         self.register_param(
     #             key,
     #             Scannable(
@@ -264,7 +270,8 @@ class ParameterDatabase:
 
     # def select_scan_param(self, key):
     #     # TODO
-    #     # Fixa questa functione. Non va se non ho salvato il parametro nel database...
+    #     # Fixa questa functione. Non va se non ho salvato il parametro
+    #     # nel database...
     #     # param = self.get_param(key)
     #     # if param is None:
     #     #     raise ParamNotDefined(key)
@@ -276,10 +283,6 @@ class ParameterDatabase:
     #     if p is not None:
     #         p.previous_value = p.value
     #         p.value = value
-
-
-
-
 
 # def main():
 #     pass
@@ -296,21 +299,3 @@ class ParameterDatabase:
 
 # if __name__ == "__main__":
 #     main()
-
-
-
-# from pathlib import Path
-# import time
-
-# DATASET_FOLDER = f'/home/quant-net/Experiments'
-
-# class DataPrinter:
-#     _experiment_path = ''
-
-#     def createExpDirectory(self):
-#         localtime = time.localtime()
-#         time_tag = time.strftime('%H%M_%S', localtime)
-#         day_tag = time.strftime('%Y%m%D', localtime)
-#         experiment_tag = self.__class__.__name__
-#         self._experiment_path = f'{DATASET_FOLDER}/{day_tag}/{experiment_tag}/{time_tag}'
-#         Path(self._experiment_path).mkdir(parents=True, exist_ok=True)
