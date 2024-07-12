@@ -1,4 +1,5 @@
 # real-time-control
+This repository contains ARTIQ real-time control software for trapped-ion quantum networks.
 
 An initial list of fundamental building blocks for real-time control of trapped-ion quantum networks have been identified and developed, which includes ion/qubit
 initialization, gate operations, and readout etc. These building blocks are developed in a modular manner, and can be composed and combined flexibly to implement
