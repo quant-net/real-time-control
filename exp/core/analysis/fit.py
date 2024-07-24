@@ -18,9 +18,9 @@ class FitHandler:
             full_args = [None] * len(self.parameters)
             for (idx, param) in enumerate(self.parameters):
                 if param in self.parameters_to_fit:
-                    full_args[i] = reduced_args.pop(0)
+                    full_args[idx] = reduced_args.pop(0)
                 else:
-                    full_args[i] = self.params_fixed[param]
+                    full_args[idx] = self.params_fixed[param]
             return self.function(x, *full_args)
         return reduced_function
 
@@ -31,14 +31,14 @@ class FitHandler:
         print(x, y, self.function)
 
         (fitted_values, covar) = curve_fit(self.function, x, y)
-        
+
         for e in enumerate(self.parameters):
             i, param = e
             self.fitted_parameters_lookup[param] = (
                 fitted_values[i], np.sqrt(covar[i, i]))
-                    
+
         self.residuals = (
-            np.array(y) 
+            np.array(y)
             - self.function(np.array(x), *fitted_values))
         print(self.residuals)
         ss_r = np.sum(self.residuals**2)
@@ -69,8 +69,8 @@ class Linear(FitHandler):
 
 class ExponentialDecay(FitHandler):
     def __init__(self):
-       self.parameters = ['tau', 'startfrom', 'decayto']
-       super().__init__(self.function, self.parameters)
+        self.parameters = ['tau', 'startfrom', 'decayto']
+        super().__init__(self.function, self.parameters)
 
     def function(self, times, tau, startfrom, decayto):
         return startfrom + (
