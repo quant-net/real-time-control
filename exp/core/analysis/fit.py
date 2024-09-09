@@ -1,0 +1,99 @@
+from scipy.optimize import curve_fit
+import numpy as np
+
+
+class FitHandler:
+    def __init__(self, function, parameters):
+        self.function = function
+        self.parameters = parameters
+        self.fitted_parameters_lookup = {}
+        self.parameters_to_fit = {}
+
+    def guess_params_to_args(self):
+        ...
+
+    def get_reduced_function(self):
+        def reduced_function(x, *reduced_args):
+            reduced_args = list(reduced_args)
+            full_args = [None] * len(self.parameters)
+            for (idx, param) in enumerate(self.parameters):
+                if param in self.parameters_to_fit:
+                    full_args[idx] = reduced_args.pop(0)
+                else:
+                    full_args[idx] = self.params_fixed[param]
+            return self.function(x, *full_args)
+        return reduced_function
+
+    def fit(self, x, y,
+            n_measurements=100,
+            is_print_results=False):
+        self.fit_completed = False
+        print(x, y, self.function)
+
+        (fitted_values, covar) = curve_fit(self.function, x, y)
+
+        for e in enumerate(self.parameters):
+            i, param = e
+            self.fitted_parameters_lookup[param] = (
+                fitted_values[i], np.sqrt(covar[i, i]))
+
+        self.residuals = (
+            np.array(y)
+            - self.function(np.array(x), *fitted_values))
+        print(self.residuals)
+        ss_r = np.sum(self.residuals**2)
+        ss_total = np.sum((np.array(y) - np.mean(y))**2)
+        self.r_square = 1 - (ss_r / ss_total)
+
+        self.fit_completed = True
+        if is_print_results:
+            self.print_fits()
+
+    def print_fits(self):
+        if self.fit_completed is False:
+            raise Exception('Fit has not been completed. Call fit()')
+
+        for params, v in self.fitted_parameters_lookup.items():
+            fitted_values, uncertainties = v
+            print(f'{params}: {fitted_values} +- {uncertainties}')
+
+
+class Linear(FitHandler):
+    def __init__(self):
+        self.parameters = ('m', 'b')
+        super().__init__(self.function, self.parameters)
+
+    def function(self, x, m, b):
+        return m*x + b
+
+
+class ExponentialDecay(FitHandler):
+    def __init__(self):
+        self.parameters = ['tau', 'startfrom', 'decayto']
+        super().__init__(self.function, self.parameters)
+
+    def function(self, times, tau, startfrom, decayto):
+        return startfrom + (
+            (decayto - startfrom) *
+            (1 - np.exp(-times/tau)))
+
+
+class GaussianDecay(FitHandler):
+    def __init__(self):
+        self.parameters = ['tau', 'startfrom', 'decayto']
+        super().__init__(self.function, self.parameters)
+
+    def function(self, times, tau, startfrom, decayto):
+        return startfrom + (
+            (decayto - startfrom) *
+            (1 - np.exp(-times**2/(2*tau**2))))
+
+
+class Diffusion(FitHandler):
+    def __init__(self):
+        self.parameters = ('D', 'y0')
+        super().__init__(self.function, self.parameters)
+
+    def function(self, t, D, y0):
+        return np.sqrt(2 * D * (((t + y0)**2) /
+                                (2*D)))
