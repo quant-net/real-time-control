@@ -7,7 +7,6 @@ import PyQt5.Qt as Qt
 class DriftTracker(QMainWindow):
     def __init__(self, args, req):
         super().__init__()
-        
         self.setup()
         self.req = req
 
@@ -20,14 +19,14 @@ class DriftTracker(QMainWindow):
         layout.addLayout(widget_layout, 1, 0, 1, 1)
         layout.addLayout(spectrum_layout, 1, 1, 1, 1)
         self.setLayout(layout)
-    
+
     def create_drift_layout(self):
         layout = QtGui.QVBoxLayout()
         self.fig = Figure()
         #self.fig.patch.set_facecolor("moccasin") EWWW
         #self.fig.patch.set_alpha(0.8)
         self.drift_canvas = FigureCanvas(self.fig)
-        self.drift_canvas.setParent(self)  
+        self.drift_canvas.setParent(self)
         gs = gridspec.GridSpec(1, 2, wspace=0.15, left = 0.07, right = 0.93)
         line_drift = self.fig.add_subplot(gs[0, 0])
         line_drift.set_xlabel('Time (min)')
@@ -50,6 +49,10 @@ class DriftTracker(QMainWindow):
         layout.addWidget(self.mpl_toolbar)
         layout.addWidget(self.drift_canvas)
         return layout
+
+    def data_changed(self, data, metadata, persist, mod_buffer):
+        super().data_changed(data, metadata, persist, mod_buffer)
+        self.clean()
 
 def main():
     applet = DriftTracker
@@ -85,7 +88,7 @@ if __name__ == "__main__":
 #         updater.start(c.update_rate)
 #         self.create_layout()
 #         self.connect_labrad()
-    
+
 #     def create_layout(self):
 #         layout = QtGui.QGridLayout()
 #         plot_layout = self.create_drift_layout()
@@ -95,14 +98,14 @@ if __name__ == "__main__":
 #         layout.addLayout(widget_layout, 1, 0, 1, 1)
 #         layout.addLayout(spectrum_layout, 1, 1, 1, 1)
 #         self.setLayout(layout)
-   
+
 #     def create_drift_layout(self):
 #         layout = QtGui.QVBoxLayout()
 #         self.fig = Figure()
 #         #self.fig.patch.set_facecolor("moccasin") EWWW
 #         #self.fig.patch.set_alpha(0.8)
 #         self.drift_canvas = FigureCanvas(self.fig)
-#         self.drift_canvas.setParent(self)  
+#         self.drift_canvas.setParent(self)
 #         gs = gridspec.GridSpec(1, 2, wspace=0.15, left = 0.07, right = 0.93)
 #         line_drift = self.fig.add_subplot(gs[0, 0])
 #         line_drift.set_xlabel('Time (min)')
@@ -125,14 +128,14 @@ if __name__ == "__main__":
 #         layout.addWidget(self.mpl_toolbar)
 #         layout.addWidget(self.drift_canvas)
 #         return layout
-    
+
 #     def create_spectrum_layout(self):
 #         layout = QtGui.QVBoxLayout()
 #         self.fig = Figure()
 #         #self.fig.patch.set_facecolor("moccasin") EWW
 #         #self.fig.patch.set_alpha(0.8)
 #         self.spec_canvas = FigureCanvas(self.fig)
-#         self.spec_canvas.setParent(self)  
+#         self.spec_canvas.setParent(self)
 #         gs = gridspec.GridSpec(1, 1, wspace=0.15, left = 0.08, right = 0.92)
 #         spec = self.fig.add_subplot(gs[0, 0])
 #         spec.set_xlim(left = c.frequency_limit[0], right = c.frequency_limit[1])
@@ -146,12 +149,12 @@ if __name__ == "__main__":
 #         layout.addWidget(self.mpl_toolbar)
 #         layout.addWidget(self.spec_canvas)
 #         return layout
-    
+
 #     def create_widget_layout(self):
 #         layout = QtGui.QGridLayout()
 #         self.frequency_table = saved_frequencies_table(self.reactor, suffix = ' MHz', sig_figs = 4)
 #         self.entry_table = table_dropdowns_with_entry(self.reactor, limits = c.frequency_limit, suffix = ' MHz', sig_figs = 4, favorites = self.favorites, initial_selection = self.initial_selection, initial_values = self.initial_values)
-        
+
 #         self.Bfield_entry = QtGui.QDoubleSpinBox()
 #         self.Bfield_entry.setRange(0.0, 10000.0)
 #         self.Bfield_entry.setDecimals(6)
@@ -161,7 +164,7 @@ if __name__ == "__main__":
 #         self.linecenter_entry.setRange(-50000.0, 0.0)
 #         self.linecenter_entry.setDecimals(6)
 #         self.linecenter_entry.setSuffix(' kHz')
-        
+
 #         self.entry_Bfield_and_center_button = QtGui.QPushButton("Submit B and Line Center")
 
 #         self.entry_button = QtGui.QPushButton("Submit Lines")
@@ -177,17 +180,17 @@ if __name__ == "__main__":
 #         self.remove_B_count.setRange(-20,20)
 #         self.remove_line_center_count = QtGui.QSpinBox()
 #         self.remove_line_center_count.setRange(-20,20)
-        
+
 #         self.track_B_duration = QtGui.QSpinBox()
 #         self.track_B_duration.setKeyboardTracking(False)
 #         self.track_B_duration.setSuffix('min')
 #         self.track_B_duration.setRange(1, 1000)
-        
+
 #         self.track_line_center_duration = QtGui.QSpinBox()
 #         self.track_line_center_duration.setKeyboardTracking(False)
 #         self.track_line_center_duration.setSuffix('min')
 #         self.track_line_center_duration.setRange(1, 1000)
-        
+
 #         layout.addWidget(self.frequency_table, 0, 0, 6, 1)
 #         layout.addWidget(self.entry_table, 0, 1, 2, 1)
 #         layout.addWidget(self.entry_button, 2, 1, 1, 1)
@@ -198,14 +201,14 @@ if __name__ == "__main__":
 #         hlp_layout = QtGui.QHBoxLayout()
 #         hlp_layout.addWidget(self.copy_clipboard_button)
 #         hlp_layout.addWidget(self.remove_all_B_and_lines_button)
-        
-#         remove_B_layout = QtGui.QHBoxLayout() 
-#         remove_B_layout.addWidget(self.remove_B_count)
-#         remove_B_layout.addWidget(self.remove_B_button)    
 
-#         remove_line_center_layout = QtGui.QHBoxLayout() 
+#         remove_B_layout = QtGui.QHBoxLayout()
+#         remove_B_layout.addWidget(self.remove_B_count)
+#         remove_B_layout.addWidget(self.remove_B_button)
+
+#         remove_line_center_layout = QtGui.QHBoxLayout()
 #         remove_line_center_layout.addWidget(self.remove_line_center_count)
-#         remove_line_center_layout.addWidget(self.remove_line_center_button)    
+#         remove_line_center_layout.addWidget(self.remove_line_center_button)
 
 #         keep_B_layout = QtGui.QHBoxLayout()
 #         keep_B_layout.addWidget(QtGui.QLabel("Tracking Duration (B)"))
@@ -214,27 +217,27 @@ if __name__ == "__main__":
 #         keep_line_center_layout = QtGui.QHBoxLayout()
 #         keep_line_center_layout.addWidget(QtGui.QLabel("Tracking Duration (Line Center)"))
 #         keep_line_center_layout.addWidget(self.track_line_center_duration)
-        
+
 #         layout.addLayout(hlp_layout, 6, 0, 1, 1)
 #         layout.addLayout(remove_B_layout, 7, 0, 1, 1)
 #         layout.addLayout(remove_line_center_layout, 8, 0, 1, 1)
 #         layout.addLayout(keep_B_layout, 7, 1, 1, 1)
 #         layout.addLayout(keep_line_center_layout, 8, 1, 1, 1)
-        
+
 #         return layout
-        
+
 #     def connect_layout(self):
 #         self.remove_B_button.clicked.connect(self.on_remove_B)
 #         self.remove_line_center_button.clicked.connect(self.on_remove_line_center)
 #         self.remove_all_B_and_lines_button.clicked.connect(self.on_remove_all_B_and_line_centers)
-        
+
 #         self.entry_button.clicked.connect(self.on_entry)
 #         self.entry_Bfield_and_center_button.clicked.connect(self.on_entry_Bfield_and_center)
-        
+
 #         self.track_B_duration.valueChanged.connect(self.on_new_B_track_duration)
 #         self.track_line_center_duration.valueChanged.connect(self.on_new_line_center_track_duration)
 #         self.copy_clipboard_button.pressed.connect(self.do_copy_info_to_clipboard)
-    
+
 #     @inlineCallbacks
 #     def initialize_layout(self):
 #         server = yield self.cxn.get_server('SD Tracker')
@@ -248,7 +251,7 @@ if __name__ == "__main__":
 #         self.track_B_duration.blockSignals(False)
 #         self.track_line_center_duration.blockSignals(False)
 #         yield self.on_new_fit(None, None)
-    
+
 #     @inlineCallbacks
 #     def do_copy_info_to_clipboard(self):
 #         try:
@@ -266,19 +269,19 @@ if __name__ == "__main__":
 #             text = '| {0} || {1:.4f} MHz || {2:.4f} MHz || {3:.4f} MHz || {4:.4f} MHz || {5:.4f} G || comment'.format(date, d['S+1/2D-3/2']['MHz'], d['S-1/2D-5/2']['MHz'], d['S-1/2D-1/2']['MHz'], center_value['MHz'], b_value['gauss'])
 #             if self.clipboard is not None:
 #                 self.clipboard.setText(text)
-    
+
 #     def on_update_enable(self, enable):
 #         rate = self.update_rate.value()
 #         if enable:
 #             self.updater.start(rate, now = True)
 #         else:
 #             self.updater.stop()
-    
+
 #     def on_update_rate_change(self, rate):
 #         if self.updater.running:
 #             self.updater.stop()
 #             self.updater.start(rate, now = True)
-            
+
 #     @inlineCallbacks
 #     def on_remove_B(self, clicked):
 #         to_remove = self.remove_B_count.value()
@@ -340,7 +343,7 @@ if __name__ == "__main__":
 
 #         except self.Error as e:
 #             self.displayError(e.msg)
-    
+
 #     @inlineCallbacks
 #     def on_entry_Bfield_and_center(self, clicked):
 #         server = yield self.cxn.get_server('SD Tracker')
@@ -361,12 +364,12 @@ if __name__ == "__main__":
 #             for k in range(len(line_info)):
 #                 # get the current line from the server
 #                 new_freq = hlp[line_info[k][0]]
-#                 self.entry_table.cellWidget(k, 1).setValue(new_freq.value)                
+#                 self.entry_table.cellWidget(k, 1).setValue(new_freq.value)
 
 #             self.resize_spec_graph()
 
 #         except self.Error as e:
-#             self.displayError(e.msg)        
+#             self.displayError(e.msg)
 
 #     @inlineCallbacks
 #     def on_new_B_track_duration(self, value):
@@ -374,16 +377,16 @@ if __name__ == "__main__":
 #         rate_B = self.WithUnit(value, 'min')
 #         rate_line_center = self.WithUnit(self.track_line_center_duration.value(), 'min')
 #         yield server.history_duration((rate_B, rate_line_center))
-    
+
 #     @inlineCallbacks
 #     def on_new_line_center_track_duration(self, value):
 #         server = yield self.cxn.get_server('SD Tracker')
 #         rate_line_center = self.WithUnit(value, 'min')
 #         rate_B = self.WithUnit(self.track_B_duration.value(), 'min')
 #         yield server.history_duration((rate_B, rate_line_center))
-        
+
 #     @inlineCallbacks
-#     def connect_labrad(self): pass 
+#     def connect_labrad(self): pass
 #         # from labrad.units import WithUnit
 #         # from labrad.types import Error
 #         # self.WithUnit = WithUnit
@@ -400,7 +403,7 @@ if __name__ == "__main__":
 #         # self.cxn.add_on_connect('SD Tracker', self.reinitialize_tracker)
 #         # self.cxn.add_on_disconnect('SD Tracker', self.disable)
 #         # self.connect_layout()
-        
+
 #     @inlineCallbacks
 #     def subscribe_tracker(self):
 #         server = yield self.cxn.get_server('SD Tracker')
@@ -408,7 +411,7 @@ if __name__ == "__main__":
 #         yield server.addListener(listener = self.on_new_fit, source = None, ID = c.ID, context = self.context)
 #         yield self.initialize_layout()
 #         self.subscribed = True
-    
+
 #     @inlineCallbacks
 #     def reinitialize_tracker(self):
 #         self.setDisabled(False)
@@ -418,14 +421,14 @@ if __name__ == "__main__":
 #             yield server.addListener(listener = self.on_new_fit, source = None, ID = c.ID, context = self.context)
 #             yield self.initialize_layout()
 #             self.subscribed = True
-    
+
 #     @inlineCallbacks
 #     def on_new_fit(self, x, y):
 #         yield self.update_lines()
 #         yield self.update_fit()
-    
+
 #     @inlineCallbacks
-#     def update_fit(self): pass 
+#     def update_fit(self): pass
 #         # try:
 #         #     server = yield self.cxn.get_server('SD Tracker')
 #         #     history_B, history_line_center = yield server.get_fit_history()
@@ -440,13 +443,13 @@ if __name__ == "__main__":
 #         #     inunits_b = [(t['min'], b['mgauss']) for (t,b) in history_B]
 #         #     inunits_f = [(t['min'], freq['kHz']) for (t,freq) in history_line_center]
 #         #     inunits_b_nofit = [(t['min'], b['mgauss']) for (t,b) in excluded_B]
-#         #     inunits_f_nofit = [(t['min'], freq['kHz']) for (t,freq) in excluded_line_center]            
+#         #     inunits_f_nofit = [(t['min'], freq['kHz']) for (t,freq) in excluded_line_center]
 #         #     self.update_track((inunits_b,inunits_b_nofit), self.b_drift, self.b_drift_lines)
 #         #     self.update_track((inunits_f,inunits_f_nofit), self.line_drift, self.line_drift_lines)
 
 #         #     self.plot_fit_b(fit_b)
 #         #     self.plot_fit_f(fit_f)
-            
+
 #     def plot_fit_b(self, p):
 #         for i in range(len(self.b_drift_fit_line)):
 #             l = self.b_drift_fit_line.pop()
@@ -457,9 +460,9 @@ if __name__ == "__main__":
 #         xmin,xmax = self.b_drift.get_xlim()
 #         xmin-= 10
 #         xmax+= 10
-        
-#         points = 1000        
-#         x = numpy.linspace(xmin, xmax, points) 
+
+#         points = 1000
+#         x = numpy.linspace(xmin, xmax, points)
 #         y = 1000 * numpy.polyval(p, 60*x)
 #         frequency_scale = 1.4 #KHz / mgauss
 #         l = self.b_drift.plot(x, y, '-r')[0]
@@ -469,7 +472,7 @@ if __name__ == "__main__":
 #         self.b_drift_fit_line.append(label)
 #         self.b_drift_fit_line.append(l)
 #         self.drift_canvas.draw()
-    
+
 #     def plot_fit_f(self, p):
 #         for i in range(len(self.line_drift_fit_line)):
 #             l = self.line_drift_fit_line.pop()
@@ -478,14 +481,14 @@ if __name__ == "__main__":
 #         xmin-= 10
 #         xmax+= 10
 #         points = 1000
-#         x = numpy.linspace(xmin, xmax, points) 
+#         x = numpy.linspace(xmin, xmax, points)
 #         y = 1000 * numpy.polyval(p, 60*x)
 #         l = self.line_drift.plot(x, y, '-r')[0]
 #         label = self.line_drift.annotate('Slope {0:.1f} Hz/sec'.format(10**6 * p[-2]), xy = (0.5, 0.8), xycoords = 'axes fraction', fontsize = 13.0)
 #         self.line_drift_fit_line.append(l)
 #         self.line_drift_fit_line.append(label)
 #         self.drift_canvas.draw()
-    
+
 #     @inlineCallbacks
 #     def update_lines(self):
 #         try:
@@ -498,7 +501,7 @@ if __name__ == "__main__":
 #             self.update_spectrum(lines)
 #             self.update_listing(lines)
 #             returnValue(lines)
-    
+
 #     def update_track(self, meas, axes, lines):
 #         # clear all current lines
 #         for i in range(len(lines)):
@@ -510,7 +513,7 @@ if __name__ == "__main__":
 #         y = [m[1] for m in fitted]
 #         xnofit = numpy.array([m[0] for m in not_fitted])
 #         ynofit = [m[1] for m in not_fitted]
-        
+
 #         # annotate the last point
 #         try:
 #             last = y[-1]
@@ -521,10 +524,10 @@ if __name__ == "__main__":
 #             lines.append(label)
 #         line = axes.plot(x,y, 'b*')[0]
 #         line_nofit = axes.plot(xnofit,ynofit, 'ro')[0]
-        
+
 #         lines.append(line)
 #         lines.append(line_nofit)
-        
+
 #         #set window limits
 #         xmin = numpy.amin(x)
 #         xmax = numpy.amax(x)
@@ -540,9 +543,9 @@ if __name__ == "__main__":
 #             ylims = [ymin-0.5*yspan,ymax+0.5*yspan]
 #         axes.set_xlim(xlims)
 #         axes.set_ylim(ylims)
-        
+
 #         self.drift_canvas.draw()
-               
+
 #     def update_spectrum(self, lines):
 #         #clear all lines by removing them from the self.spectral_lines list
 #         for i in range(len(self.spectral_lines)):
@@ -565,7 +568,7 @@ if __name__ == "__main__":
 #         zeeman = self.calc_zeeman(listing)
 #         listing.append(zeeman)
 #         self.frequency_table.fill_out_widget(listing)
-        
+
 #     def calc_zeeman(self, listing): pass
 #     	# line1 = 'S+1/2D+1/2'
 #     	# line2 = 'S-1/2D+1/2'
@@ -576,7 +579,7 @@ if __name__ == "__main__":
 #     	# 		freq2 = freq['MHz']
 #     	# zeeman = ('Zeeman Splitting',self.WithUnit(-freq1+freq2, 'MHz'))
 #     	# return zeeman
-    
+
 #     @inlineCallbacks
 #     def resize_spec_graph(self):
 #         # set the limits of the predicted spectrum to the extrema
@@ -592,12 +595,12 @@ if __name__ == "__main__":
 #         except Exception as e:
 #             #no lines available
 #             return
-        
+
 #     @inlineCallbacks
 #     def disable(self):
 #         self.setDisabled(True)
 #         yield None
-        
+
 #     def displayError(self, text):
 #         #runs the message box in a non-blocking method
 #         message = QtGui.QMessageBox(self)
@@ -605,10 +608,10 @@ if __name__ == "__main__":
 #         message.open()
 #         message.show()
 #         message.raise_()
-    
+
 #     def closeEvent(self, x):
-#         self.reactor.stop()  
-    
+#         self.reactor.stop()
+
 
 # if __name__=="__main__":
 #     a = QtGui.QApplication( [] )
