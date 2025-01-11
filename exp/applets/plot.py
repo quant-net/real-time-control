@@ -39,7 +39,7 @@ class Plot(pyqtgraph.PlotWidget):
         return entry
 
     def __init__(self, args, req):
-        # EP Ho aggiunto req per farlo andare 
+        # EP Ho aggiunto req per farlo andare
         self.args = args
         self.set_config(pyqtgraph)
         pyqtgraph.PlotWidget.__init__(self)
@@ -98,7 +98,7 @@ class Plot(pyqtgraph.PlotWidget):
         val = data.get(argval, (False, default))
 
         if argval in data.keys():
-            val = data[argval]            
+            val = data[argval]
         else:
             if argval is not None and not ds_only:
                 val = argval

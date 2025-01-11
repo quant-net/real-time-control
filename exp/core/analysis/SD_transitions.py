@@ -2,21 +2,21 @@ import numpy
 from fractions import Fraction
 import scipy.constants as const
 
-
 class EnergyLevel(object):
-
+    
     spectoscopic_notation = {
-        'S': 0,
-        'P': 1,
-        'D': 2,
-    }
-
+                            'S': 0,
+                            'P': 1, 
+                            'D': 2,
+                            }
+    
     spectoscopic_notation_rev = {
-        0 : 'S',
-        1 : 'P',
-        2 : 'D',
-    }
-
+                            0 : 'S',
+                            1 : 'P',
+                            2 : 'D',
+                            }
+    
+    
     def __init__(self, angular_momentum_l, total_angular_momentum_j, spin_s = '1/2'):
         #convert spectroscopic notation to the spin number
         if type(angular_momentum_l) == str:
@@ -30,33 +30,33 @@ class EnergyLevel(object):
         #sublevels are found, 2* self.J is always an integer, so can use numerator
         self.sublevels_m =  [-J + i for i in range( 1 + (2 * J).numerator)]
         self.energy_scale = (lande_factor * const.value('Bohr magneton') / const.h) #1.4 MHz / gauss
-
+    
     def lande_factor(self, S, L ,J):
         '''computes the lande g factor'''
         g = Fraction(3,2) + Fraction( S * (S + 1) - L * (L + 1) ,  2 * J*(J + 1))
         return g
-
+    
     def magnetic_to_energy(self, B):
         '''given the magnitude of the magnetic field, returns all energies of all zeeman sublevels'''
         energies = [(self.energy_scale * m * B) for m in self.sublevels_m]
         representations = [self.frac_to_string(m) for m in self.sublevels_m]
         return zip(self.sublevels_m,energies,representations)
-
+    
     def frac_to_string(self, sublevel):
         #helper class for converting energy levels to strings
         sublevel = str(sublevel)
-        if not sublevel.startswith('-'):
+        if not sublevel.startswith('-'): 
             sublevel = '+' + sublevel
         together = self.spectoscopic_notation_rev[self.L] + sublevel
-        return together
-
+        return together 
+    
 
 class EnergyLevel_CA_ion(EnergyLevel):
     '''
     Class for describing the energy levels of Calcium Ions. This is specific to Ca+ because it uses
     precisely measured g factors of the S and D states in the calculations.
     '''
-
+    
     def lande_factor(self, S, L, J):
         g_factor_S = 2.00225664 #Eur Phys JD 25 113-125
         g_factor_D = 1.2003340  #PRL 102, 023002 (2009)
@@ -71,7 +71,7 @@ class sdTransitions(object):
     S = EnergyLevel_CA_ion('S', '1/2')
     D = EnergyLevel_CA_ion('D', '5/2')
     allowed_transitions = [0,1,2]
-
+    
     def transitions(self):
         transitions = []
         for m_s,E_s,repr_s in self.S.magnetic_to_energy(0):
@@ -80,7 +80,7 @@ class sdTransitions(object):
                     name = repr_s + repr_d
                     transitions.append(name)
         return transitions
-
+    
     def get_transition_energies(self, B, zero_offset = 0):
         '''returns the transition enenrgies where zero_offset is the 0-field transition energy between S and D'''
         ans = []
@@ -92,7 +92,7 @@ class sdTransitions(object):
                     diff+= zero_offset
                     ans.append((name, diff))
         return ans
-
+    
     def energies_to_magnetic_field(self, transitions):
         #given two points in the form [(S-1/2D5+1/2, 1.0 MHz), (-1/2, 5+/2, 2.0 MHz)], calculates the magnetic field
         try:
@@ -109,7 +109,7 @@ class sdTransitions(object):
         B = (en2 - en1) / ( d_scale * ( md2 - md1) - s_scale * (ms2 - ms1) )
         offset = en1 - (md1 * d_scale - ms1 * s_scale) * B
         return B, offset
-
+        
     def str_to_fractions(self, inp):
         #takes S-1/2D5+1/2 and converts to Fraction(-1/2), Fraction(1/2)
         return Fraction(inp[1:5]), Fraction(inp[6:10])
@@ -118,9 +118,9 @@ class sdTransitions(object):
 class fitter(object):
     # Extrapolation to be done here
     order = 1
-
+    
     def fit(self, x, y):
-        '''given two inputs x and y returns a polynomail fit'''
+        '''given two inputs x and y returns a polynomial fit'''
         #if the length of inputs is not sufficient, will avoid erros by decreasing the order of fitting
         #returns highest order as first element
         fit_order = min(self.order, x.size - 1)
@@ -128,6 +128,11 @@ class fitter(object):
         ans = numpy.zeros(self.order + 1)
         ans[(self.order - fit_order):] = fit
         return ans
-
+    
     def evaluate(self, fit, x):
+        # x: time
+        # fit: tuple 
         return numpy.polyval(fit, x)
+
+
+
