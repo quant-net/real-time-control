@@ -8,7 +8,7 @@ from artiq.language.core import now_mu
 
 from core.analysis.fit import DriftTrackerPolyFit
 from core.analysis.SD_transitions import fitter
-from datasets.new_sd_tracker_model import SDTrackerModel
+from datasets.sd_tracker_model import SDTrackerModel
 
 import numpy as np
 import time
