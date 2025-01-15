@@ -28,7 +28,7 @@ class FitHandler:
             n_measurements=100,
             is_print_results=False):
         self.fit_completed = False
-        print(x, y, self.function)
+        # print(x, y, self.function)
 
         (fitted_values, covar) = curve_fit(self.function, x, y)
 
@@ -52,7 +52,7 @@ class FitHandler:
     def print_fits(self):
         if self.fit_completed is False:
             raise Exception('Fit has not been completed. Call fit()')
-
+        print('print_fits')
         for params, v in self.fitted_parameters_lookup.items():
             fitted_values, uncertainties = v
             print(f'{params}: {fitted_values} +- {uncertainties}')
@@ -97,3 +97,27 @@ class Diffusion(FitHandler):
     def function(self, t, D, y0):
         return np.sqrt(2 * D * (((t + y0)**2) /
                                 (2*D)))
+
+
+class DriftTrackerPolyFit(FitHandler):
+    # Migrated from fitter in SD_transitions
+    def __init__(self):
+        self.parameters = ('x', 'y')
+        self.order = 1
+        super().__init__(self.function, self.parameters)
+
+    def function(self, x, y):
+        '''given two inputs x and y returns a polynomial fit'''
+        # If the length of inputs is not sufficient, will avoid
+        # errors by decreasing the order of fitting
+        # returns highest order as first element
+        fit_order = min(self.order, x.size - 1)
+        fit = np.polyfit(x, y, deg=fit_order)
+        ans = np.zeros(self.order + 1)
+        ans[(self.order - fit_order):] = fit
+        return ans
+
+    def evaluate(self, fit, x):
+        # x: time
+        # fit: tuple
+        return np.polyval(fit, x)

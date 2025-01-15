@@ -2,7 +2,6 @@ from artiq.experiment import *
 from dataclasses import dataclass, asdict, is_dataclass
 from pathlib import Path
 from sipyco import pyon
-from typing import Optional
 
 import h5py
 import json
@@ -35,26 +34,28 @@ class ParameterManager:
 
             key_name_in_sequence = self.set_full_name(key)
             v = self.db._registered_params.get(key_name_in_sequence, None)
+            self._sequencer.setattr_argument(key_name_in_sequence,
+                                             value_or_processor,
+                                             self._sequencer.name, tooltip)
+            setattr(self._sequencer, key,
+                    getattr(self._sequencer, key_name_in_sequence))
+            current_value = getattr(self._sequencer, key_name_in_sequence)
 
             if not isinstance(value_or_processor, Scannable):
                 if v is None:
                     v = self.db._registered_params.get(key, None)
-                if v:
-                    value_or_processor.default_value = v
-                self.db.register_param(
-                    key_name_in_sequence, value_or_processor.default_value)
 
-            self._sequencer.setattr_argument(
-                key_name_in_sequence, value_or_processor,
-                self._sequencer.name, tooltip)
+                if current_value:
+                    value_or_processor.default_value = current_value
+                elif not current_value and v:
+                    current_value = v
+                    value_or_processor.default_value = current_value
 
-            setattr(self._sequencer, key,
-                    getattr(self._sequencer, key_name_in_sequence))
-
+                self.db.register_param(key_name_in_sequence, current_value)
+                self.logger.info(f"Registering param: {key}, {current_value}")
         else:
             setattr(self._sequencer, key, value_or_processor)
             self.db.register_param(key, value_or_processor)
-        self.logger.info(f"Registering param: {key}, {value_or_processor}")
 
     def register_dds_defaults(self, dds_name, on_gui=True):
         laser_name = dds_name.split('_')[1]
@@ -105,11 +106,9 @@ class ParameterJSONDecoder(json.JSONDecoder):
 class ParameterDatabase:
     def __init__(self, sequencer):
         self._sequencer = sequencer
-        self.logger = self._sequencer.logger
         self._registered_params = {}
 
-        class_path = Path(__file__)
-        self.db_file_path = Path(class_path.parent.parent,
+        self.db_file_path = Path(Path(__file__).parent.parent,
                                  'control', 'parameter_database.json')
         self.deserialize()
         self.load_registered_parameters(self._sequencer)
@@ -123,6 +122,23 @@ class ParameterDatabase:
     def get_param_reference(self, name):
         return eval(f'self._sequencer.{name}')
 
+    def save_registered_parameters(self, sequence):
+        self.deserialize()
+        sequence_prefix = re.sub('[^A-Z]', '', sequence.name)
+
+        for d in self._database.get('device_params'):
+            k = d.device_name
+            v = d.value
+            if k.startswith(sequence_prefix):
+                continue
+            # Use latest DB value
+            self._registered_params[k] = v
+
+        self._database['device_params'] = [
+            Parameter(k, v) for k, v in self._registered_params.items()]
+        self.serialize()
+        print('Parameter DB Updated!')
+
     def serialize(self):
         with open(self.db_file_path, 'w+') as f:
             json.dump(self._database, f, cls=ParameterJSONEncoder,
@@ -133,18 +149,44 @@ class ParameterDatabase:
             with open(self.db_file_path, 'r') as f:
                 self._database = json.load(f, cls=ParameterJSONDecoder)
 
-        except FileNotFoundError as e:
-            self.logger.info(f'{self.db_file_path} not found with error: {e}')
+        except FileNotFoundError:
             self._database = []
 
     def register_param(self, key, processor=None, group=None, show='auto'):
+        # Check if the parameter already exist
+
+        # (if show == 'auto' and
+        #  getattr(self._sequencer, key, None) is not None):
+        #     return
+        # if show is False:
+        #     self._sequencer._hidden_arguments[key] = True
+        #     return
+
+        # if hasattr(self._sequencer, key) or\
+        #     (hasattr(self._sequencer, key) and\
+        #     getattr(self._sequencer, key) is not None):
+        #     return
+        # pass
+        # print(key, processor.value)
         self._registered_params[key] = processor
+
+    #     # Assign the value stored in the database
+    #     param = self.get_param(key)
+    #     if param is None:
+    #         pass
+    #         # TODO
+    #         # Non funziona per liste di parametri come nel caso
+    #         # di uno scannable parameter
+    #         # p = Parameter(key, processor.default_value)
+    #         # self._database.append(p)
+    #     else:
+    #         setattr(self._sequencer, key, param.value())
 
     def get_root_sequence_name(self, sequence):
         sequence_name = sequence.name
         if sequence.is_subsequence:
             sequence_trace = sequence
-            while(sequence_trace.root != sequence_trace):
+            while (sequence_trace.root != sequence_trace):
                 sequence_name = sequence_trace.root.name
                 sequence_trace = sequence_trace.root
         return sequence_name
@@ -163,7 +205,7 @@ class ParameterDatabase:
             expid = pyon.encode(data)
             hf['expid'] = expid
 
-    def save_registered_parameters(self, sequence):
+    def save_registered_parameters_to_h5(self, sequence):
         root_sequence_name = self.get_root_sequence_name(sequence)
 
         global_filename = '_params.h5'
@@ -199,9 +241,8 @@ class ParameterDatabase:
 
     def load_registered_parameters(self, sequence):
         try:
-            arguments = {p.name: p.value
+            arguments = {p.device_name: p.value
                          for p in self._database.get('device_params')}
-
             for k, v in arguments.items():
                 self._registered_params[k] = v
         except Exception:
