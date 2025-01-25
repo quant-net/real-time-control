@@ -4,7 +4,7 @@ from datasets.fit_model import FitModel
 import logging
 import numpy as np
 
-class TestModel(Model): 
+class TestModel(Model):
     # datasets
     namespace = ''                     #: Dataset key under which all datasets are created
     mirror_namespace = 'current_scan'  #: Dataset key under which all datasets are mirrored -- datasets under this key are plotted by the current scan applet
@@ -16,7 +16,7 @@ class TestModel(Model):
     mirror = True                #: If False datasets will not be mirrored to the mirror_namespace
     enable_histograms = True     #: If True, histogram data is generated for plotting by the current scan histogram applet -- this applet displays a histogram of the data collected at each scan point
     enable_fit = True
-    
+
     # aggregate_histogram = True   #: If True, histogram data is generated for plotting by the current scan aggregate histogram applet -- this applet displays a histogram of all data collected, aggregated over all scan points
 
     # histogram configuration
@@ -42,32 +42,32 @@ class TestModel(Model):
                                 broadcast=self.broadcast,
                                 persist=self.persist,
                                 save=self.save)
-        
-            
+
+
 
         if self.enable_histograms:
             self.hist_model = HistModel(self,
                                         bind=False,
                                         discrete=True,
                                         aggregate=True,
-                                        mirror=self.mirror,                                    
+                                        mirror=self.mirror,
                                         broadcast=self.broadcast,
                                         persist=self.persist,
                                         save=self.save)
-            
-        if self.enable_fit:            
+
+        if self.enable_fit:
             self.fit_model = Model(self,
                     bind=False,
                     mirror=self.mirror,
                     mirror_namespace=self.mirror_namespace,
                     broadcast=self.broadcast,
                     persist=self.persist,
-                    save=self.save)    
+                    save=self.save)
 
         # create a logger
         if self.namespace == '':
             self._logger = logging.getLogger('scan')
-        else: 
+        else:
             self._logger = logging.getLogger(self.namespace)
 
         # bind the scan model and its child models to their namespaces
@@ -83,7 +83,7 @@ class TestModel(Model):
         self.stat_model.namespace = self.namespace + '.stats'
         self.stat_model.mirror_namespace = self.mirror_namespace + '.stats'
         self.stat_model.bind()
-    
+
         if self.enable_histograms:
             self.hist_model.namespace = self.namespace + '.hist'
             self.hist_model.mirror_namespace = 'current_hist'
@@ -97,19 +97,19 @@ class TestModel(Model):
             self.fit_model.mirror_namespace = f'{self.mirror_namespace}.fits'
             self.fit_model.bind()
 
-    def attach(self, experiment):     
+    def attach(self, experiment):
         """
         Connect the model to the ExperimentInterface or Scan instance.
-        """   
+        """
         self._experiment = experiment
 
         if not(hasattr(self._experiment, 'n_x_values')):
             raise NotImplementedError(f'n_x_values is undefined! {self._experiment}')
-        
+
         self.n_x_values = self._experiment.n_x_values
         self.n_bins = getattr(self._experiment, 'n_bins', self.n_bins)
         self.n_shots = getattr(self._experiment, 'n_shots', 0)
-        self.x_values = getattr(self._experiment, 'scan_values', self.n_x_values)  
+        self.x_values = getattr(self._experiment, 'scan_values', self.n_x_values)
         self.n_dataseries = getattr(self._experiment, 'n_dataseries', 1)
 
         if self.enable_histograms:
@@ -117,23 +117,23 @@ class TestModel(Model):
                 bin_end = self.n_bins - 1
             else:
                 bin_end = self.bin_end
-            
+
             self.hist_model.init_bins(bin_start=self.bin_start, bin_end=bin_end, nbins=self.n_bins)
             self.stat_model.n_bins = self.n_bins
             self.stat_model.n_shots = self.n_shots
             self.stat_model.bins = np.linspace(-0.5, self.n_bins - 0.5, self.n_bins + 1)
 
-        # initialize datasets 
+        # initialize datasets
         self.init_datasets()
 
     def init_datasets(self):
-        """Initializes all datasets.  
+        """Initializes all datasets.
         This method is called during exp_prepare.
-        
-        x_list: 1D list of values. In a scan, it's the list of scan values 
-        n_y: integer corresponding to the the number of y lists.   
+
+        x_list: 1D list of values. In a scan, it's the list of scan values
+        n_y: integer corresponding to the the number of y lists.
         """
-        if isinstance(self.x_values, np.int32): 
+        if isinstance(self.x_values, np.int32):
             self.x_values = np.arange(0, self.x_values, 1, dtype=np.int32)
 
         self.x_shape = np.array([len(self.x_values)])
@@ -157,8 +157,8 @@ class TestModel(Model):
         self.stat_model.scan_values = self.x_values
         self.stat_model.init('counts', shape=self.counts_shape, fill_value=0, dtype=np.int32)
         self.stat_model.init('results', shape=self.plot_shape)
-        
-        
+
+
         if self.enable_histograms:
             self.stat_model.write('n_bins')
             self.stat_model.write('bins')
@@ -174,13 +174,13 @@ class TestModel(Model):
     def init_plots(self):
         """
         Initialize the plot datasets.
-        This parameters are not saved! 
+        This parameters are not saved!
         """
 
         # don't draw plots while initializing
         self.set('plots.trigger', 0)
 
-        # data        
+        # data
         self.init('plots.x', self.x_shape, init_local=False, fill_value=0)
         self.init('plots.y', self.plot_shape, init_local=False)
         if self.enable_fit:
@@ -202,13 +202,11 @@ class TestModel(Model):
         self.stat_model.mutate('results', idx_scan_value, results, update_local=False)
         # self.stat_model.mutate('timestamps', idx_scan_value, results, update_local=False)
         self.stat_model.results[idx_scan_value] = results
-    
-    def mutate_counts(self, idx_scan_value, counts):
-        i = ((idx_scan_value, idx_scan_value + 1), (0, len(counts)))     
 
-        # print(i)
-        # print(counts)
-        # print(self.stat_model.counts)
+    def mutate_counts(self, idx_scan_value, counts):
+        # Explicit cast, can end up as np type which will lead to PYON errors
+        idx_scan_value = int(idx_scan_value)
+        i = ((idx_scan_value, idx_scan_value + 1), (0, len(counts)))
 
         self.stat_model.mutate('counts', i, counts, update_local=False)
         self.stat_model.counts[idx_scan_value, 0:len(counts)] = counts
@@ -234,7 +232,7 @@ class TestModel(Model):
 
 
     def fit_data(self, fit_function, kwargs, use_validation=False):
-        
+
         is_data_fitted = False
         # Main logic to fit data
         fit_model = FitModel(self)
