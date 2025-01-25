@@ -1,6 +1,7 @@
 from datasets.model import *
 from math import *
 
+import core.analysis.fit as fit_module
 import inspect
 import numpy as np
 import sys
@@ -22,15 +23,13 @@ class FitModel(Model):
     fit_map = {}
 
     def _get_fit_classes(self):
-        fit_module_import = 'core.analysis.fit'
         fit_classes = {}
 
         fit_module_attr = inspect.getmembers(
-            sys.modules["core.analysis.fit"], inspect.isclass)
+            sys.modules[fit_module.__name__], inspect.isclass)
         for fit_module_class_name, attr in fit_module_attr:
             if fit_module_class_name != 'FitHandler':
                 fit_classes[fit_module_class_name] = attr
-        print('test', fit_classes)
         return fit_classes
 
     def fit_data(self, logger, fit_function, args={}, hold=None,
@@ -43,8 +42,6 @@ class FitModel(Model):
             return
 
         try:
-            print('!!!#', capitalized_fit_function)
-
             if capitalized_fit_function == 'Linear':
                 for k, v in args.items():
                     if k in ('x', 'y'):
