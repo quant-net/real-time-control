@@ -9,23 +9,20 @@ class TurnOffAll(ExperimentInterface):
     @reimplement
     def exp_devices(self):
         for laser in self.laser_name:
-            self.dm.register_device('dds_'+laser)
+            self.dm.register_device(f'dds_{laser}')
 
     @kernel
     def sequence(self):
-        with parallel:
-            with sequential:
-                self.root.dds_397.set(0.0)
-                self.root.dds_397.sw.off()
-            with sequential:
-                self.root.dds_729.set(0.0)
-                self.root.dds_729.sw.off()
-            with sequential:
-                self.root.dds_866.set(0.0)
-                self.root.dds_866.sw.off()
-            with sequential:
-                self.root.dds_854.set(0.0)
-                self.root.dds_854.sw.off()
+        self.root.dds_397.set(0.0)
+        self.root.dds_729.set(0.0)
+        self.root.dds_866.set(0.0)
+        self.root.dds_854.set(0.0)
 
-            # For testing:
-            delay(5 * us)
+        with parallel:
+            self.root.dds_397.sw.off()
+            self.root.dds_729.sw.off()
+            self.root.dds_866.sw.off()
+            self.root.dds_854.sw.off()
+
+        # For testing:
+        delay(5 * us)
