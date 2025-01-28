@@ -151,6 +151,7 @@ class TestModel(Model):
             raise NotImplementedError('The scan has no scheduler attribute.'
                                       'Did you forget to call super().build()?')
         self.set('rid', self._experiment.scheduler.rid)
+        self.set('run_success', False)
 
         # initialize stats
         self.stat_model.set('scan_values', self.x_values)
