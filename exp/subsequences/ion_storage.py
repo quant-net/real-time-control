@@ -1,6 +1,6 @@
 from core.experiment_interface import ExperimentInterface, reimplement
-from artiq.experiment import parallel, kernel, delay
-from artiq.language import *
+from artiq.experiment import kernel, delay, us
+
 
 class IonStorage(ExperimentInterface):
     @reimplement
