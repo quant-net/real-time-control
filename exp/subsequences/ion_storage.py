@@ -12,7 +12,6 @@ class IonStorage(ExperimentInterface):
     def exp_parameters(self):
         self.pm.register_dds_defaults('dds_866')
         self.pm.register_dds_defaults('dds_397')
-        # self.pm.db.save_registered_parameters(self)
 
     @kernel
     def sequence(self):
@@ -31,9 +30,9 @@ class IonStorage(ExperimentInterface):
         self.root.dds_397.set(self.freq_397)
         delay(time * us)
 
-        with parallel:
-            self.root.dds_397.sw.on()
-            self.root.dds_866.sw.on()
+        # with parallel:
+        self.root.dds_397.sw.on()
+        self.root.dds_866.sw.on()
 
         # YWC: Some delay probably needed, trying with the default delay
         delay(time * us)
