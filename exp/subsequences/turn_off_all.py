@@ -1,6 +1,6 @@
 from core.experiment_interface import ExperimentInterface, reimplement
-from artiq.experiment import parallel, kernel, sequential, delay
-from artiq.language.units import *
+from artiq.experiment import kernel, sequential
+
 
 class TurnOffAll(ExperimentInterface):
     laser_name = ['729', '397', '866', '854']
