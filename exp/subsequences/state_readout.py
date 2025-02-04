@@ -1,9 +1,10 @@
 from core.experiment_interface import reimplement
 from core.scan import Scan
 from artiq.experiment import (
+    BooleanValue,
+    EnumerationValue,
     NumberValue,
     StringValue,
-    EnumerationValue,
     parallel,
     kernel
 )
@@ -83,7 +84,7 @@ class StateReadout(Scan):
         # Assign parameters
         self.SPExcitation.duration = self.readout_duration
         self.SPExcitation.repumper_extra_duration = \
-            self.repumper_extra_duration
+            self.additional_repump_duration
 
         self.SPExcitation.att_397 = self.att_397
         self.SPExcitation.freq_397 = self.freq_397
