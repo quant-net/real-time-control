@@ -30,7 +30,7 @@ class Scan(ExperimentInterface):
     def exp_prepare(self):
         # Not working with reimplement, doing this for now
         super().exp_prepare()
-        self.logger.info('preparing scan')
+        self.logger.info('Preparing scan')
 
         # Load scannables only if it's the top most experiment
         if not self.is_subsequence:
@@ -40,7 +40,7 @@ class Scan(ExperimentInterface):
             self.logger.info('loaded scan values')
 
         if getattr(self.root, '_n_scan_values', 0) <= 0:
-            self.logger.info("no values to scan over")
+            self.logger.warning('No values to scan over')
             self._is_prepared = False
             return
         else:
@@ -49,8 +49,8 @@ class Scan(ExperimentInterface):
             self.n_x_values = self._n_scan_values
 
         if getattr(self.root, 'n_shots', 0) <= 0:
-            info_msg = 'set n_shots (n experiments per scan value) to scan'
-            self.logger.info(info_msg)
+            self.logger.warning(
+                'Set n_shots (n experiments per scan value) to scan')
             self._is_prepared = False
             return
 
@@ -59,32 +59,29 @@ class Scan(ExperimentInterface):
         self.logger.info('created local data storage for single scan value')
 
     def run(self):
-        print('Scan here')
+        self.logger.info('Scan here')
         if not self._is_prepared:
-            self.logger.warning('experiment not ready to run')
+            self.logger.warning('Experiment not ready to run')
             return
 
-        self.logger.info('starting experiment')
+        self.logger.info('Starting experiment')
 
         if self.enable_timing:
             self._profile_times = {'before_compile': time()}
 
         # Callback
-        self.logger.info('running run_before_scan()')
+        self.logger.info('Running run_before_scan()')
         self.run_before_scan()
 
         # Run the scan
-        self.logger.info('running scan...')
-        print('Running scan')
-        print(self._idx_scan, self._n_scan_values, self.enable_timing,
-              self.root.enable_ion_storage, self.root.enable_turn_off_all)
+        self.logger.info('Running scan...')
         self._run_scan_values()
-        print('Scan completed')
-        self.logger.info('scan completed')
+        self.logger.info('Scan completed')
 
         # Callback
-        self.logger.info('running run_after_scan()')
+        self.logger.info('Running run_after_scan()')
         self.run_after_scan()
+        self.logger.error('Completed')
 
     @kernel
     def _run_scan_values(self):
@@ -109,10 +106,9 @@ class Scan(ExperimentInterface):
 
         # Return to ion storage situation
         if self.root.enable_ion_storage:
-            # TODO
             self.core.break_realtime()
-            self.IonStorage.sequence()
             self.TurnOffAll.sequence()
+            self.IonStorage.sequence()
 
     @kernel
     def _run_single_scan_value(self, scan_value, n_shots):
@@ -165,9 +161,8 @@ class Scan(ExperimentInterface):
                 scan_name = scan_param_name
 
         if n_scan > 1:
-            warn_msg = ('More than a scan has been selected '
-                        'but only one is permitted')
-            self.logger.warning(warn_msg)
+            self.logger.warning('More than a scan has been selected but '
+                                'only one is permitted')
             return False
 
         scan_param = getattr(self, scan_name)
@@ -257,41 +252,11 @@ class Scan(ExperimentInterface):
 
     @rpc(flags={'async'})
     def _call_exp_datasets_rpc(self, idx_scan_value, scan_value, result):
-        self.call_recursively('exp_datasets', idx_scan_value,
-                              scan_value, result)
+        self.call_recursively('exp_datasets', idx_scan_value, scan_value,
+                              result)
 
     @portable
     def exp_datasets(self, idx_scan_value, scan_value, result):
         ''' Callback function
         '''
         pass
-
-#     def __init__(self, start, stop, step, randomize=False, seed=None):
-#         self.start = start
-#         self.stop = stop
-#         self.step = step
-#         self.randomize = randomize
-#         self.seed = seed
-
-#         if step == 0:
-#             self.sequence = []
-#         else:
-#             n = int(ceil((stop-start)/step)) # Can be negative
-#             self.sequence = list([start + i*step for i in range(abs(n))])
-
-#         if randomize:
-#             Random(seed).shuffle(self.sequence)
-
-#     def __iter__(self):
-#         return iter(self.sequence)
-
-#     def __len__(self):
-#         return len(self.sequence)
-
-#     def describe(self):
-#         return {'ty': 'StepScan',
-#                 'start': self.start,
-#                 'stop': self.stop,
-#                 'step': self.step,
-#                 'randomize': self.randomize,
-#                 'seed': self.seed}
