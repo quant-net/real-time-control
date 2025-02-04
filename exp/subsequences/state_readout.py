@@ -1,15 +1,26 @@
 from core.experiment_interface import reimplement
 from core.scan import Scan
-from artiq.experiment import NumberValue, StringValue, EnumerationValue, parallel, kernel
+from artiq.experiment import (
+    NumberValue,
+    StringValue,
+    EnumerationValue,
+    parallel,
+    kernel
+)
 from artiq.language.units import *
 from subsequences.pmt_counter import PmtCounter
-from subsequences.doppler_cooling import DopplerCooling
+from subsequences.sp_excitation import SPExcitation
 from datasets.test_model import TestModel
-
 import numpy as np
 
 
 class StateReadout(Scan):
+
+    @reimplement
+    def exp_sequences(self):
+        self.register_sequence(PmtCounter(self))
+        self.register_sequence(SPExcitation(self))
+
     @reimplement
     def exp_parameters(self):
         self.pm.register_parameter('readout_duration',
@@ -30,16 +41,9 @@ class StateReadout(Scan):
                                                precision=0, scale=1,
                                                step=1, min=1))
 
-        self.root.n_shots = self.exp_per_point
-
         self.pm.register_dds_defaults('dds_397')
         self.pm.register_dds_defaults('dds_866')
-        # self.pm.register_dds_defaults('dds_854')
-
-    @reimplement
-    def exp_sequences(self):
-        self.register_sequence(PmtCounter(self))
-        self.register_sequence(DopplerCooling(self))
+        self.pm.register_dds_defaults('dds_854')
 
     @reimplement
     def exp_datasets(self, idx_scan_value, scan_value, readouts):
@@ -59,43 +63,44 @@ class StateReadout(Scan):
         x_label = getattr(self.root, 'x_label', '')
         x_units = getattr(self.root, 'x_units', '')
         x_scale = getattr(self.root, 'x_scale', 1)
-        self.register_dataset(TestModel(self,
-                                        namespace=f'{self.root.name}',
-                                        mirror=True,
-                                        broadcast=True,
-                                        save=True,
-                                        persist=True,
-                                        enable_histograms=True,
-                                        x_label=x_label,
-                                        x_units=x_units,
-                                        x_scale=x_scale,
-                                        y_label='Population',
-                                        y_units='',
-                                        plot_title=f'{self.root.name}'))
+        self.dataset_model = TestModel(self,
+                                       namespace=f'{self.root.name}',
+                                       mirror=True,
+                                       broadcast=True,
+                                       save=True,
+                                       persist=True,
+                                       enable_histograms=True,
+                                       enable_fit=True,
+                                       x_label=x_label,
+                                       x_units=x_units,
+                                       x_scale=x_scale,
+                                       y_label='Population',
+                                       y_units='',
+                                       plot_title=f'{self.root.name}')
+        self.register_dataset(self.dataset_model)
 
         # Assign parameters
-        total_duration = (self.readout_duration
-                          + self.additional_repump_duration)
+        self.SPExcitation.duration = self.readout_duration
+        self.SPExcitation.repumper_extra_duration = \
+            self.repumper_extra_duration
 
-        self.DopplerCooling.duration = self.readout_duration
-        self.DopplerCooling.repumper_duration = total_duration
-        self.DopplerCooling.freq_397 = self.freq_397
-        self.DopplerCooling.freq_866 = self.freq_866
-        self.DopplerCooling.att_397 = self.att_397
-        self.DopplerCooling.att_866 = self.att_866
+        self.SPExcitation.att_397 = self.att_397
+        self.SPExcitation.freq_397 = self.freq_397
+
+        self.SPExcitation.att_866 = self.att_866
+        self.SPExcitation.freq_866 = self.freq_866
+
+        self.SPExcitation.att_854 = self.att_854
+        self.SPExcitation.freq_854 = self.freq_854
+
+        self.root.n_shots = self.exp_per_point
 
         self.PmtCounter.readout_duration = self.readout_duration
-
-        # print('doppler_cooling')
-        # print(self.DopplerCooling.att_397)
-        # print(self.DopplerCooling.att_866)
-        # print(self.DopplerCooling.freq_397)
-        # print(self.DopplerCooling.freq_866)
 
     @kernel
     def sequence(self, idx_scan_value, scan_value, idx_shot):
         with parallel:
-            self.DopplerCooling.sequence()
+            self.SPExcitation.sequence()
             counts = self.PmtCounter.sequence()
         return counts
 
@@ -134,8 +139,8 @@ class StateReadout(Scan):
             ion_num = len(excited_percentage)
             excited_percentage = np.append(excited_percentage,
                                            [zero_dark_ion_prob])
-            # Parity id defined to be Poevev-Podd (even number of S ions
-            # SSS-> negative parity )
+            # Parity id defined to be Poevev-Podd
+            # (even number of S ions SSS-> negative parity )
             parity = [(-1.0)**(ion_num-i) * excited_percentage[i]
                       for i in range(len(excited_percentage))]
             parity = np.sum(np.array(parity))
@@ -144,7 +149,7 @@ class StateReadout(Scan):
         elif self.readout_mode == 'pmt_excitation':
             # Add calculation for excitation (DD+1/2(SD+DS))
             ion_num = len(excited_percentage)
-            excitation = [((ion_num-i) * excited_percentage[i]) / ion_num
+            excitation = [((ion_num-i)*excited_percentage[i]) / ion_num
                           for i in range(len(excited_percentage))]
             excitation = np.sum(np.array(excitation))
             excited_percentage = [excitation]
