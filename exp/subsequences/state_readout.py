@@ -40,6 +40,7 @@ class StateReadout(Scan):
                                    NumberValue(default=100, type='int',
                                                precision=0, scale=1,
                                                step=1, min=1))
+        self.pm.register_parameter('enable_866_diff_mode', BooleanValue(False))
 
         self.pm.register_dds_defaults('dds_397')
         self.pm.register_dds_defaults('dds_866')
@@ -96,6 +97,7 @@ class StateReadout(Scan):
         self.root.n_shots = self.exp_per_point
 
         self.PmtCounter.readout_duration = self.readout_duration
+        self.PmtCounter.enable_866_diff_mode = self.enable_866_diff_mode
 
     @kernel
     def sequence(self, idx_scan_value, scan_value, idx_shot):
