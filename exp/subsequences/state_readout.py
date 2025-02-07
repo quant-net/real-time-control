@@ -47,6 +47,8 @@ class StateReadout(Scan):
         self.pm.register_dds_defaults('dds_866')
         self.pm.register_dds_defaults('dds_854')
 
+        self.root.n_shots = self.exp_per_point
+
     @reimplement
     def exp_datasets(self, idx_scan_value, scan_value, readouts):
         results = self._pmt_counts_analysis(readouts)
@@ -94,8 +96,6 @@ class StateReadout(Scan):
 
         self.SPExcitation.att_854 = self.att_854
         self.SPExcitation.freq_854 = self.freq_854
-
-        self.root.n_shots = self.exp_per_point
 
         self.PmtCounter.readout_duration = self.readout_duration
         self.PmtCounter.enable_866_diff_mode = self.enable_866_diff_mode
