@@ -12,7 +12,7 @@ class PmtCounter(ExperimentInterface):
     @reimplement
     def exp_parameters(self):
         self.pm.register_parameter('readout_duration', 0.0)
-        self.pm.register_parameter('enable_866_diff_mode', BooleanValue(False))
+        self.enable_866_diff_mode = False
 
     @kernel
     def _clear_pmt(self):
