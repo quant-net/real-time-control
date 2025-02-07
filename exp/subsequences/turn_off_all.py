@@ -16,15 +16,12 @@ class TurnOffAll(ExperimentInterface):
         # are on the same board, and two commands cannot be sent to the
         # same board at the same time
 
-        with sequential:
-            self.root.dds_397.set(0.0)
-            self.root.dds_397.sw.off()
-        with sequential:
-            self.root.dds_729.set(0.0)
-            self.root.dds_729.sw.off()
-        with sequential:
-            self.root.dds_866.set(0.0)
-            self.root.dds_866.sw.off()
-        with sequential:
-            self.root.dds_854.set(0.0)
-            self.root.dds_854.sw.off()
+        self.root.dds_397.set(0.0)
+        self.root.dds_729.set(0.0)
+        self.root.dds_854.set(0.0)
+        self.root.dds_866.set(0.0)
+
+        self.root.dds_397.sw.off()
+        self.root.dds_729.sw.off()
+        self.root.dds_854.sw.off()
+        self.root.dds_866.sw.off()
