@@ -3,11 +3,6 @@ from artiq.experiment import (
     BooleanValue, EnumerationValue, NumberValue, kernel, delay)
 from artiq.language.units import *
 from subsequences.trap_frequencies import TrapFrequencies
-from core.analysis.SD_tracker import sdTracker
-
-
-global SDTracker
-SDTracker = sdTracker()
 
 
 class RabiExcitation(ExperimentInterface):
@@ -151,19 +146,7 @@ class RabiExcitation(ExperimentInterface):
 
     @kernel
     def updateLinesKernelVersion(self):
-        SDTracker.set_measurements_with_bfield_and_line_center(
-            self.magnetic_field, self.frequency_center)
-        lines = SDTracker.get_current_lines()
-        # TODO
-        # self.logger.info("Lines are : ")
-        # self.logger.info(lines)
-
-        # for line in lines:
-        #     t, l = line
-        #     setattr(self, self.carrier_cache[t], l)
-
-        # for n in range(9):
-        #     print(getattr(self, f'carrier_{n}', 0))
+        pass
 
     def calc_frequency(self):
         '''
@@ -189,14 +172,14 @@ class RabiExcitation(ExperimentInterface):
         return freq
 
     def updateLines(self):
-        if self.use_lines:
-            SDTracker.set_lines([('S-1/2D-1/2', + self.d12),
-                                 ('S-1/2D-5/2', self.d52)])
-        else:
-            SDTracker.set_measurements_with_bfield_and_line_center(
-                self.magnetic_field, self.frequency_center)
+        # if self.use_lines:
+        #     SDTracker.set_lines([('S-1/2D-1/2', + self.d12),
+        #                          ('S-1/2D-5/2', self.d52)])
+        # else:
+        #     SDTracker.set_measurements_with_bfield_and_line_center(
+        #         self.magnetic_field, self.frequency_center)
 
-        lines = SDTracker.get_current_lines()
+        # lines = SDTracker.get_current_lines()
 
         self.logger.info("Lines are : ")
         self.logger.info(lines)
