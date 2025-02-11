@@ -122,6 +122,22 @@ class ParameterDatabase:
     def get_param_reference(self, name):
         return eval(f'self._sequencer.{name}')
 
+    def update_single_parameter(self, device_name, value, sequence=None):
+        self.deserialize()
+        sequence_prefix = self.get_sequence_prefix(sequence)
+
+        for d in self._database.get('device_params'):
+            k = d.device_name
+            v = d.value
+            if k == f'{sequence_prefix}_{device_name}':
+                v = value
+            self._registered_params[k] = v
+
+        self._database['device_params'] = [
+             Parameter(k, v) for k, v in self._registered_params.items()]
+        self.serialize()
+        print('Direct update')
+
     def save_registered_parameters(self, sequence):
         self.deserialize()
         sequence_prefix = re.sub('[^A-Z]', '', sequence.name)
