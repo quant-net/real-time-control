@@ -65,10 +65,10 @@ class ParameterManager:
             self.register_parameter(freq_name,
                                     NumberValue(default=0.e6, unit='MHz'))
             self.register_parameter(att_name,
-                                    NumberValue(default=30, unit='dB'))
+                                    NumberValue(default=30., unit='dB'))
         else:
             self.register_parameter(freq_name, 0.)
-            self.register_parameter(att_name, 30)
+            self.register_parameter(att_name, 30.)
 
 
 class ParamNotDefined(Exception):
