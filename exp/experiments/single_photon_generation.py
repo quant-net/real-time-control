@@ -66,7 +66,7 @@ class SinglePhotonGeneration(Scan, Experiment):
             delay(50 * ns)
             self.root.dds_866.set_att(self.att_866)
 
-        for _ in range(self.attempts_number):
+        for _ in range(self.n_attempts):
             self.root.dds_397.sw.pulse(self.pumping_duration)
             delay(4 * us)
             with parallel:
