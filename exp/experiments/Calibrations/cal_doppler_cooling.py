@@ -1,6 +1,7 @@
 from core.experiment_interface import reimplement
 from core.scan import Scan
 from artiq.experiment import Experiment, kernel
+from artiq.language.units import *
 from subsequences.doppler_cooling import DopplerCooling
 from subsequences.ion_storage import IonStorage
 from subsequences.state_readout import StateReadout
