@@ -1,0 +1,11 @@
+{
+    "ttl3": "PMT",
+    "ttl2": "PMT_realtime",
+    "ttl5": "TDC_switch",
+    "ttl6": "TDC",
+
+    "urukul0_ch1": "dds_729",
+    "urukul1_ch2": "dds_397",
+    "urukul0_ch3": "dds_866",
+    "urukul1_ch0": "dds_854"
+}

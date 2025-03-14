@@ -1,5 +1,6 @@
 from core.experiment_interface import ExperimentInterface, reimplement
 from artiq.experiment import parallel, kernel
+from artiq.language.units import *
 
 
 class RepumpD(ExperimentInterface):
@@ -12,10 +13,15 @@ class RepumpD(ExperimentInterface):
     def exp_parameters(self):
         self.pm.register_dds_defaults('dds_866', on_gui=False)
         self.pm.register_dds_defaults('dds_854', on_gui=False)
-        self.pm.register_parameter('duration', 0)
+        # self.pm.register_parameter('duration', 0.0)
+        self.pm.register_parameter('duration', 100e-6)
 
     @kernel
     def sequence(self):
+        self.root.dds_866.set(self.freq_866)
+        delay(50 * ns)
+        self.root.dds_866.set_att(self.att_866)
+
         with parallel:
             self.root.dds_866.sw.pulse(self.duration)
             self.root.dds_854.sw.pulse(self.duration)

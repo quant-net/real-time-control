@@ -1,0 +1,91 @@
+from core.experiment_interface import reimplement
+from artiq.experiment import Experiment, kernel
+from subsequences.doppler_cooling import DopplerCooling
+from subsequences.ion_storage import IonStorage
+from subsequences.turn_off_all import TurnOffAll
+
+
+class PhotonGeneration(Experiment):
+
+    enable_ion_storage = True
+
+    @reimplement
+    def exp_sequences(self):
+        self.register_sequence(DopplerCooling(self))
+        self.register_sequence(IonStorage(self))
+        self.register_sequence(TurnOffAll(self))
+
+    @reimplement
+    def exp_parameters(self):
+        self.pm.register_dds_defaults('dds_397')
+        self.pm.register_dds_defaults('dds_866')
+
+    @kernel
+    def photon_gen(self,
+                   num_blocks=-999.0,
+                   attempts_per_block=-999.0,
+                   pump_duration_397=-999.0,
+                   pump_freq_397=-999.0,
+                   pump_att_397=-999.0,
+                   pump_duration_866=-999.0,
+                   pump_freq_866=-999.0,
+                   pump_att_866=-999.0):
+        if num_blocks < 0:
+            num_blocks = self.num_blocks
+        if attempts_per_block < 0:
+            attempts_per_block = self.attempts_per_block   
+        if pump_duration_397 < 0:
+            pump_duration_397 = self.pump_duration_397
+        if pump_freq_397 < 0:
+            pump_freq_397 = self.pump_freq_397
+        if pump_att_397 < 0:
+            pump_att_397 = self.pump_att_397
+        if pump_duration_866 < 0:
+            pump_duration_866 = self.pump_duration_866
+        if pump_freq_866 < 0:
+            pump_freq_866 = self.pump_freq_866
+        if pump_att_866 < 0: 
+            pump_att_866 = self.pump_att_866
+
+        zero_phase = 0.0
+
+        delay(5*us)
+
+        i = 0
+        while i < num_blocks:
+            self.DopplerCooling.sequence()
+            self.dds_397_dp.set(pump_freq_397, phase=zero_phase)
+            self.dds_397_dp.set_att(pump_att_397)
+            self.dds_866_dp.set(pump_freq_866, phase=zero_phase)
+            self.dds_866_dp.set_att(pump_att_866)
+
+            #self.delay(0.5*us)
+
+            j = 0
+            while j < attempts_per_block:
+                self.dds_397.sw.on()
+                delay(self.pump_duration_397)
+                self.dds_397.sw.off()
+                delay(0.4 * us)
+                # self.ttl_time_tagger.on()
+                
+                self.dds_866.sw.on()
+                delay(self.pump_duration_866)
+                # self.ttl_time_tagger.off()
+                self.dds_866.sw.off()
+                j += 1
+
+            i += 1
+
+    @kernel
+    def sequence(self):
+        self.core.break_realtime()
+        self.TurnOffAll.sequence()
+        n = 0
+        while n < 10:
+            self.DopplerCooling.sequence()
+            n += 1
+
+        self.photon_gen()
+        self.IonStorage.sequence()
+        

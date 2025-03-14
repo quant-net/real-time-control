@@ -1,6 +1,7 @@
 from core.experiment_interface import reimplement
 from core.scan import Scan
 from artiq.experiment import (
+    BooleanValue,
     NumberValue,
     StringValue,
     EnumerationValue,
@@ -35,16 +36,18 @@ class StateReadout(Scan):
                                        'pmt_parity',
                                        'pmt_excitation',
                                        'pmt_total_counts'],
-                                       default='pmt_excitation'))
+                                       default='pmt_total_counts'))
         self.pm.register_parameter('exp_per_point',
                                    NumberValue(default=100, type='int',
                                                precision=0, scale=1,
                                                step=1, min=1))
-        self.pm.register_parameter('enable_866_diff_mode', BooleanValue(False))
+        self.pm.register_parameter('enable_866_diff_mode', BooleanValue(True))
 
         self.pm.register_dds_defaults('dds_397')
         self.pm.register_dds_defaults('dds_866')
         self.pm.register_dds_defaults('dds_854')
+
+        self.root.n_shots = self.exp_per_point
 
     @reimplement
     def exp_datasets(self, idx_scan_value, scan_value, readouts):
@@ -83,7 +86,7 @@ class StateReadout(Scan):
         # Assign parameters
         self.SPExcitation.duration = self.readout_duration
         self.SPExcitation.repumper_extra_duration = \
-            self.repumper_extra_duration
+             self.additional_repump_duration
 
         self.SPExcitation.att_397 = self.att_397
         self.SPExcitation.freq_397 = self.freq_397
@@ -94,13 +97,22 @@ class StateReadout(Scan):
         self.SPExcitation.att_854 = self.att_854
         self.SPExcitation.freq_854 = self.freq_854
 
-        self.root.n_shots = self.exp_per_point
-
         self.PmtCounter.readout_duration = self.readout_duration
         self.PmtCounter.enable_866_diff_mode = self.enable_866_diff_mode
 
     @kernel
     def sequence(self, idx_scan_value, scan_value, idx_shot):
+        self.core.break_realtime() # YWC needed to not have RTIO errors?
+        # tmp_397 = self.SPExcitation.freq_397
+        # tmp_att_397 = self.SPExcitation.att_397
+        # self.SPExcitation.freq_397 = 216.4326530612245 * MHz
+        # self.SPExcitation.att_397 = 17 * dB
+        
+        # self.SPExcitation.sequence()  # doppler cooling required here maybe?
+        # delay (1 * us)
+        # self.SPExcitation.freq_397 = tmp_397
+        # self.SPExcitation.att_397 = tmp_att_397
+
         with parallel:
             self.SPExcitation.sequence()
             counts = self.PmtCounter.sequence()
@@ -123,7 +135,6 @@ class StateReadout(Scan):
                 excited_percentage = [
                     np.count_nonzero(readouts <= threshold_list[0])
                     / float(len(readouts))]
-
             else:
                 threshold_list = sorted(threshold_list)
                 binned = np.histogram(readouts, bins=[0]+threshold_list)[0]
@@ -156,8 +167,10 @@ class StateReadout(Scan):
             excitation = np.sum(np.array(excitation))
             excited_percentage = [excitation]
 
-        elif self.readout_mode == 'pmt_total_counts':
+        elif self.readout_mode.startswith('pmt_total_counts'):
             total_counts = np.sum([readouts[i] for i in range(len(readouts))])
             excited_percentage = [total_counts]
+            if self.readout_mode == 'pmt_total_counts_average':
+                excited_percentage = [total_counts / self.exp_per_point]                
 
         return excited_percentage

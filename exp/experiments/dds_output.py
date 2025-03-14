@@ -1,4 +1,5 @@
 from core.experiment_interface import *
+from artiq.coredevice import urukul
 from artiq.experiment import EnvExperiment, kernel, delay
 from core.parameter_defaults import *
 from artiq.language.units import *
@@ -11,6 +12,8 @@ class DdsOutput(ExperimentInterface, EnvExperiment):
     def exp_devices(self):
         for laser in self.laser_name:
             self.dm.register_device('dds_'+laser)
+        self.urukul_cpld = self.get_device('urukul0_cpld')
+        self.urukul_cpld1 = self.get_device('urukul1_cpld')
 
     @reimplement
     def exp_parameters(self):

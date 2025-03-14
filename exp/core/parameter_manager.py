@@ -25,37 +25,100 @@ class ParameterManager:
     def set_full_name(self, key):
         return '_'.join((self.name, key))
 
+    # def register_parameter(self, key, value_or_processor, tooltip=None):
+    #     if isinstance(value_or_processor,
+    #                   (NoDefault, PYONValue, BooleanValue, EnumerationValue,
+    #                    NumberValue, StringValue, Scannable)):
+    #         debug_msg = f'{self._sequencer.name} registers parameter {key}'
+    #         self.logger.debug(debug_msg)
+
+    #         key_name_in_sequence = self.set_full_name(key)
+    #         v = self.db._registered_params.get(key_name_in_sequence, None)
+    #         self._sequencer.setattr_argument(key_name_in_sequence,
+    #                                          value_or_processor,
+    #                                          self._sequencer.name, tooltip)
+    #         setattr(self._sequencer, key,
+    #                 getattr(self._sequencer, key_name_in_sequence))
+    #         current_value = getattr(self._sequencer, key_name_in_sequence)
+
+    #         if not isinstance(value_or_processor, Scannable):
+    #             if v is None:
+    #                 v = self.db._registered_params.get(key, None)
+
+    #             if current_value:
+    #                 value_or_processor.default_value = current_value
+    #             elif not current_value and v:
+    #                 current_value = v
+    #                 value_or_processor.default_value = current_value
+
+    #             self.db.register_param(key_name_in_sequence, current_value)
+    #             self.logger.info(f"Registering param: {key}, {current_value}")
+    #     else:
+    #         setattr(self._sequencer, key, value_or_processor)
+    #         self.db.register_param(key, value_or_processor)
+
     def register_parameter(self, key, value_or_processor, tooltip=None):
-        if isinstance(value_or_processor,
-                      (NoDefault, PYONValue, BooleanValue, EnumerationValue,
+        
+        if isinstance(value_or_processor, 
+                      (NoDefault, PYONValue, BooleanValue, EnumerationValue, 
                        NumberValue, StringValue, Scannable)):
-            debug_msg = f'{self._sequencer.name} registers parameter {key}'
-            self.logger.debug(debug_msg)
-
+            self.logger.debug(f'{self._sequencer.name} registers parameter {key}')
+            
+            # Key name + prefix
             key_name_in_sequence = self.set_full_name(key)
-            v = self.db._registered_params.get(key_name_in_sequence, None)
-            self._sequencer.setattr_argument(key_name_in_sequence,
-                                             value_or_processor,
-                                             self._sequencer.name, tooltip)
-            setattr(self._sequencer, key,
-                    getattr(self._sequencer, key_name_in_sequence))
+
+            # Set attribute in the sequencer with prefix+key (for the gui)
+            self._sequencer.setattr_argument(key_name_in_sequence, value_or_processor, self._sequencer.name, tooltip) 
+
+            # Check if the parameter is already in the database, 
+            # if so, load the value from the database, otherwise use NONE 
+            db_value = self.db._registered_params.get(key_name_in_sequence, None)
+            if db_value is None: # v can still be None if the parameter is not in the database
+                db_value = self.db._registered_params.get(key, None)
+        
+            # Get current value from the gui, 
+            # or get the hard-coded default one, if not present.  
             current_value = getattr(self._sequencer, key_name_in_sequence)
+            
+            # Set attribute of sequencer with key and value = current value 
+            setattr(self._sequencer, key, current_value)       
+            
+            if not isinstance(value_or_processor, Scannable): 
+                # If the value I retrieved from the sequencer is the default one, 
+                # (this happens when run remotely w/o gui)
+                # ther change it with the default from the database.
+                if current_value == value_or_processor.default_value and db_value: 
+                    current_value = db_value
 
-            if not isinstance(value_or_processor, Scannable):
-                if v is None:
-                    v = self.db._registered_params.get(key, None)
+                # Set attribute of sequencer with key and value = current value 
+                setattr(self._sequencer, key, current_value)   
 
-                if current_value:
-                    value_or_processor.default_value = current_value
-                elif not current_value and v:
-                    current_value = v
-                    value_or_processor.default_value = current_value
+                # if current_value:
+                #     value_or_processor.default_value = current_value
+                #     print('Loaded:', key_name_in_sequence, db_value, current_value, self.db._registered_params)
+                
+                # elif not current_value and db_value:
+                #     print('33333 No current value', db_value)
+                #     current_value = db_value
+                
+                value_or_processor.default_value = current_value # ???
 
-                self.db.register_param(key_name_in_sequence, current_value)
+                # Update value in the database                                                    
+                self.db.register_param(key_name_in_sequence, current_value)          
                 self.logger.info(f"Registering param: {key}, {current_value}")
-        else:
+        
+                # setattr(self._sequencer, key, current_value) 
+                # current_value = getattr(self._sequencer, key_name_in_sequence)
+                # print(f"Registering param: {key}, {key_name_in_sequence} {current_value}")   
+                # setattr(self._sequencer, key, current_value)
+      
+        else: 
             setattr(self._sequencer, key, value_or_processor)
             self.db.register_param(key, value_or_processor)
+        
+        #self.logger.info(f"Registering param: {key}, {self._sequencer.{key}}")
+        
+        # print("Registering param", key, value_or_processor, current_value, v)
 
     def register_dds_defaults(self, dds_name, on_gui=True):
         laser_name = dds_name.split('_')[1]
@@ -65,10 +128,10 @@ class ParameterManager:
             self.register_parameter(freq_name,
                                     NumberValue(default=0.e6, unit='MHz'))
             self.register_parameter(att_name,
-                                    NumberValue(default=30, unit='dB'))
+                                    NumberValue(default=30., unit='dB'))
         else:
             self.register_parameter(freq_name, 0.)
-            self.register_parameter(att_name, 30)
+            self.register_parameter(att_name, 30.)
 
 
 class ParamNotDefined(Exception):
@@ -122,20 +185,41 @@ class ParameterDatabase:
     def get_param_reference(self, name):
         return eval(f'self._sequencer.{name}')
 
-    def save_registered_parameters(self, sequence):
+    def update_single_parameter(self, device_name, value, sequence=None):
         self.deserialize()
-        sequence_prefix = re.sub('[^A-Z]', '', sequence.name)
+        sequence_prefix = self.get_sequence_prefix(sequence)
 
         for d in self._database.get('device_params'):
             k = d.device_name
             v = d.value
-            if k.startswith(sequence_prefix):
+            if k == f'{sequence_prefix}_{device_name}':
+                v = value
+            self._registered_params[k] = v
+
+        self._database['device_params'] = [
+            Parameter(k, v) for k, v in self._registered_params.items()]
+        self.serialize()
+        print('Direct update')
+        
+    def save_registered_parameters(self, sequence):
+        self.deserialize()
+        sequence_prefix = re.sub('[^A-Z]', '', sequence.name)
+        print(sequence_prefix)
+        # print(sequence_prefix, [d for d in self._database.get('device_params') if d.device_name.startswith('SPG')])
+        if sequence_prefix.startswith('IS'):
+            print(self._database)
+        
+        for d in self._database.get('device_params'):
+            k = d.device_name
+            v = d.value
+            if k.startswith(f'{sequence_prefix}_'):
                 continue
             # Use latest DB value
             self._registered_params[k] = v
 
         self._database['device_params'] = [
             Parameter(k, v) for k, v in self._registered_params.items()]
+
         self.serialize()
         print('Parameter DB Updated!')
 

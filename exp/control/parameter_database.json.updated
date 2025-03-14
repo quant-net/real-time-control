@@ -1,0 +1,400 @@
+{
+    "device_params": [
+        {
+            "device_name": "IS_freq_866",
+            "value": 95710000.0
+        },
+        {
+            "device_name": "IS_att_866",
+            "value": 24.0
+        },
+        {
+            "device_name": "IS_freq_397",
+            "value": 218000000.0
+        },
+        {
+            "device_name": "IS_att_397",
+            "value": 14.0
+        },
+        {
+            "device_name": "SR_readout_duration",
+            "value": 0.001
+        },
+        {
+            "device_name": "SR_additional_repump_duration",
+            "value": 5e-06
+        },
+        {
+            "device_name": "SR_readout_threshold",
+            "value": "0"
+        },
+        {
+            "device_name": "SR_readout_mode",
+            "value": "pmt_total_counts"
+        },
+        {
+            "device_name": "SR_exp_per_point",
+            "value": 10
+        },
+        {
+            "device_name": "SR_freq_397",
+            "value": 218000000.0
+        },
+        {
+            "device_name": "SR_att_397",
+            "value": 14.0
+        },
+        {
+            "device_name": "SR_freq_866",
+            "value": 95710000.0
+        },
+        {
+            "device_name": "SR_att_866",
+            "value": 24.0
+        },
+        {
+            "device_name": "DO_freq_729",
+            "value": 0.0
+        },
+        {
+            "device_name": "DO_att_729",
+            "value": 30.0
+        },
+        {
+            "device_name": "DO_on_off_729",
+            "value": true
+        },
+        {
+            "device_name": "DO_freq_397",
+            "value": 210000000.0
+        },
+        {
+            "device_name": "DO_att_397",
+            "value": 13.0
+        },
+        {
+            "device_name": "DO_on_off_397",
+            "value": true
+        },
+        {
+            "device_name": "DO_freq_866",
+            "value": 92000000.0
+        },
+        {
+            "device_name": "DO_att_866",
+            "value": 24.0
+        },
+        {
+            "device_name": "DO_on_off_866",
+            "value": true
+        },
+        {
+            "device_name": "DO_freq_854",
+            "value": 0.0
+        },
+        {
+            "device_name": "DO_att_854",
+            "value": 30.0
+        },
+        {
+            "device_name": "DO_on_off_854",
+            "value": true
+        },
+        {
+            "device_name": "SR_enable_866_diff_mode",
+            "value": true
+        },
+        {
+            "device_name": "TI_freq_397",
+            "value": 217000000.0
+        },
+        {
+            "device_name": "TI_att_397",
+            "value": 14.0
+        },
+        {
+            "device_name": "TI_freq_866",
+            "value": 95000000.0
+        },
+        {
+            "device_name": "TI_att_866",
+            "value": 24.0
+        },
+        {
+            "device_name": "RD_duration",
+            "value": 0.001
+        },
+        {
+            "device_name": "RD_freq_866",
+            "value": 95000000.0
+        },
+        {
+            "device_name": "RD_att_866",
+            "value": 24.0
+        },
+        {
+            "device_name": "RD_freq_854",
+            "value": 80000000.0
+        },
+        {
+            "device_name": "RD_att_854",
+            "value": 23.0
+        },
+        {
+            "device_name": "TF_RF_frequency",
+            "value": 43000000.0
+        },
+        {
+            "device_name": "TF_axial_frequency",
+            "value": 1000000.0
+        },
+        {
+            "device_name": "TF_radial_1_frequency",
+            "value": 1000000.0
+        },
+        {
+            "device_name": "TF_radial_2_frequency",
+            "value": 1000000.0
+        },
+        {
+            "device_name": "RE_magnetic_field",
+            "value": 0.0004253775
+        },
+        {
+            "device_name": "RE_frequency_center",
+            "value": -29431588.5
+        },
+        {
+            "device_name": "RE_d12",
+            "value": 0.0
+        },
+        {
+            "device_name": "RE_d52",
+            "value": 0.0
+        },
+        {
+            "device_name": "RE_use_lines",
+            "value": true
+        },
+        {
+            "device_name": "carrier_0",
+            "value": 0.0
+        },
+        {
+            "device_name": "carrier_1",
+            "value": 0.0
+        },
+        {
+            "device_name": "carrier_2",
+            "value": 0.0
+        },
+        {
+            "device_name": "carrier_3",
+            "value": 0.0
+        },
+        {
+            "device_name": "carrier_4",
+            "value": 0.0
+        },
+        {
+            "device_name": "carrier_5",
+            "value": 0.0
+        },
+        {
+            "device_name": "carrier_6",
+            "value": 0.0
+        },
+        {
+            "device_name": "carrier_7",
+            "value": 0.0
+        },
+        {
+            "device_name": "carrier_8",
+            "value": 0.0
+        },
+        {
+            "device_name": "duration",
+            "value": 0.0
+        },
+        {
+            "device_name": "carrier",
+            "value": "S-1/2D-1/2"
+        },
+        {
+            "device_name": "carrier_idx",
+            "value": 0
+        },
+        {
+            "device_name": "sideband",
+            "value": ""
+        },
+        {
+            "device_name": "sideband_idx",
+            "value": 0
+        },
+        {
+            "device_name": "order",
+            "value": 0
+        },
+        {
+            "device_name": "freq_729",
+            "value": 0.0
+        },
+        {
+            "device_name": "att_729",
+            "value": 30
+        },
+        {
+            "device_name": "OP_att_729",
+            "value": 0.0
+        },
+        {
+            "device_name": "OP_freq_866",
+            "value": 95000000.0
+        },
+        {
+            "device_name": "OP_att_866",
+            "value": 24.0
+        },
+        {
+            "device_name": "OP_freq_854",
+            "value": 80000000.0
+        },
+        {
+            "device_name": "OP_att_854",
+            "value": 23.0
+        },
+        {
+            "device_name": "OP_duration",
+            "value": 5e-06
+        },
+        {
+            "device_name": "OP_additional_repump_duration",
+            "value": 5e-06
+        },
+        {
+            "device_name": "OP_order",
+            "value": 0
+        },
+        {
+            "device_name": "OP_carrier",
+            "value": "S-1/2D-1/2"
+        },
+        {
+            "device_name": "OP_sideband",
+            "value": "axial"
+        },
+        {
+            "device_name": "SP_optical_pumping_enabled",
+            "value": true
+        },
+        {
+            "device_name": "freq_866",
+            "value": 95.0
+        },
+        {
+            "device_name": "att_866",
+            "value": 24
+        },
+        {
+            "device_name": "freq_854",
+            "value": 80.0
+        },
+        {
+            "device_name": "att_854",
+            "value": 23
+        },
+        {
+            "device_name": "freq_397",
+            "value": 218.0
+        },
+        {
+            "device_name": "att_397",
+            "value": 14
+        },
+        {
+            "device_name": "repumper_extra_duration",
+            "value": 0
+        },
+        {
+            "device_name": "readout_duration",
+            "value": 0.0
+        },
+        {
+            "device_name": "SR_freq_854",
+            "value": 80000000.0
+        },
+        {
+            "device_name": "SR_att_854",
+            "value": 24.0
+        },
+        {
+            "device_name": "DC_freq_866",
+            "value": 95710000.0
+        },
+        {
+            "device_name": "DC_att_866",
+            "value": 24.0
+        },
+        {
+            "device_name": "DC_freq_854",
+            "value": 80000000.0
+        },
+        {
+            "device_name": "DC_att_854",
+            "value": 23.0
+        },
+        {
+            "device_name": "DC_freq_397",
+            "value": 217000000.0
+        },
+        {
+            "device_name": "DC_att_397",
+            "value": 17.0
+        },
+        {
+            "device_name": "DC_duration",
+            "value": 100.0
+        },
+        {
+            "device_name": "DC_repumper_extra_duration",
+            "value": 5.0
+        },
+        {
+            "device_name": "TTLOC_toggle_TDC",
+            "value": true
+        },
+        {
+            "device_name": "SPG_freq_866",
+            "value": 91.5
+        },
+        {
+            "device_name": "SPG_att_866",
+            "value": 10.0
+        },
+        {
+            "device_name": "SPG_freq_397",
+            "value": 217.28
+        },
+        {
+            "device_name": "SPG_att_397",
+            "value": 14.0
+        },
+        {
+            "device_name": "SPG_n_attempts",
+            "value": 1000
+        },
+        {
+            "device_name": "SPG_n_blocks",
+            "value": 1000
+        },
+        {
+            "device_name": "SPG_pumping_duration",
+            "value": 2e-06
+        },
+        {
+            "device_name": "SPG_acquisition_duration",
+            "value": 2e-06
+        }
+    ]
+}

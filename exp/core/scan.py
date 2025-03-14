@@ -30,8 +30,8 @@ class Scan(ExperimentInterface):
     def exp_prepare(self):
         # Not working with reimplement, doing this for now
         super().exp_prepare()
-        self.logger.info('preparing scan')
-
+        self.logger.warning('preparing scan')
+        
         # Load scannables only if it's the top most experiment
         if not self.is_subsequence:
             if not self._load_scan_values():
@@ -47,10 +47,11 @@ class Scan(ExperimentInterface):
             # Associate the number of scan values to the number of x values
             # for all the datasets defined
             self.n_x_values = self._n_scan_values
-
+            # self.root.n_shots = 100
         if getattr(self.root, 'n_shots', 0) <= 0:
-            info_msg = 'set n_shots (n experiments per scan value) to scan'
-            self.logger.info(info_msg)
+            self.logger.warning(self.root.n_shots)
+            info_msg = 'Set n_shots (n experiments per scan value) to scan'
+            self.logger.warning(info_msg)
             self._is_prepared = False
             return
 
@@ -111,8 +112,8 @@ class Scan(ExperimentInterface):
         if self.root.enable_ion_storage:
             # TODO
             self.core.break_realtime()
-            self.IonStorage.sequence()
             self.TurnOffAll.sequence()
+            self.IonStorage.sequence()
 
     @kernel
     def _run_single_scan_value(self, scan_value, n_shots):
@@ -121,6 +122,7 @@ class Scan(ExperimentInterface):
         self.run_before_scan_value(self._idx_scan, scan_value)
 
         # n_shots loop of sequence()
+        counts = np.int32(0)
         for n in range(n_shots):
 
             # Break realtime before running the sequence

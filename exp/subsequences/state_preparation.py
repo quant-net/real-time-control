@@ -19,9 +19,9 @@ class StatePreparation(ExperimentInterface):
         self.register_sequence(RepumpD(self))
 
     @kernel
-    def sequence(self):
+    def sequence(self):        
         self.RepumpD.sequence()
-        self.DopplerCooling.sequence()
+        # self.DopplerCooling.sequence()
 
-        if self.optical_pumping_enabled:
-            self.OpticalPumping.sequence()
+        # if self.optical_pumping_enabled:
+        #     self.OpticalPumping.sequence()

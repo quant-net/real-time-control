@@ -1,0 +1,319 @@
+from core.experiment_interface import reimplement
+from core.experiment_interface import ExperimentInterface
+from artiq.experiment import Experiment, BooleanValue, NumberValue, kernel
+from artiq.language.units import *
+from subsequences.ion_storage import IonStorage
+from subsequences.turn_off_all import TurnOffAll
+import logging
+
+
+class TrapIonsLBNL(ExperimentInterface, Experiment): 
+    @reimplement
+    def exp_sequences(self):
+        self.register_sequence(IonStorage(self))
+        self.register_sequence(TurnOffAll(self))
+
+    @reimplement
+    def exp_parameters(self):
+        max_freq = 230*MHz
+        min_freq = 0*MHz
+        min_att = 8*dB
+        self.dm.register_device('DC')
+        self.pm.register_dds_defaults('dds_397_far_detuned')
+        self.pm.register_dds_defaults('dds_397_dp')
+        self.pm.register_parameter('freq_397_cooling', 
+                                   NumberValue(default=215*MHz,
+                                               unit='MHz', min=min_freq, max=max_freq),
+                                   tooltip='Frequency for the 397 cooling laser')
+        self.pm.register_parameter('freq_397_far_detuned',
+                                   NumberValue(default=95*MHz, unit='MHz', 
+                                               min=min_freq, max=max_freq),
+                                   tooltip='Frequency for the 397 cooling laser')
+        self.pm.register_parameter('freq_866_cooling',
+                                   NumberValue(default=95*MHz , unit='MHz',
+                                               min=min_freq, max=max_freq),
+                                   tooltip='Frequency for the 397 cooling laser')
+        self.pm.register_parameter('freq_866_cooling',
+                                   NumberValue(default=95*MHz , unit='MHz', 
+                                               min=min_freq, max=max_freq),
+                                   tooltip='Frequency for the 866 cooling laser')
+        self.pm.register_parameter('freq_854_dp',
+                                   NumberValue(default=95*MHz , unit='MHz',
+                                               min=min_freq, max=max_freq),
+                                   tooltip='Frequency for the 854 repump laser')
+
+        self.pm.register_parameter('attenuation_397',
+                                   NumberValue(default=19*dB , unit='dB', min=min_att),
+                                   tooltip='Attenuation for the RF signal')
+        self.pm.register_parameter('attenuation_397_far_detuned',
+                                   NumberValue(default=13*dB , unit='dB', min=min_att),
+                                   tooltip='Attenuation for the RF signal')
+        self.pm.register_parameter('attenuation_866',
+                                   NumberValue(default=22*dB , unit='dB', min=min_att),
+                                   tooltip='Attenuation for the RF signal')
+        self.pm.register_parameter('attenuation_854',
+                                   NumberValue(default=17*dB , unit='dB', min=min_att),
+                                   tooltip='Attenuation for the RF signal')
+        self.pm.register_parameter('pmt_sampling_time',
+                                   NumberValue(default=2*ms , unit='ms', min=0.1*ms),
+                                   tooltip='Exposure time for PMT')
+
+        self.pm.register_parameter('enable_diff_mode', BooleanValue(True))
+        self.pm.register_parameter('enable_854', BooleanValue(True))
+        self.pm.register_parameter('enable_397_sos', BooleanValue(True))
+
+        self.pm.register_parameter('Ex',
+                                   NumberValue(default=-0.77, unit='', min=-1.0, max=1.0),
+                                   tooltip='X component of compensation field')
+        self.pm.register_parameter('Ey',
+                                   NumberValue(default=0.25, unit='', min=-1.0, max=1.0),
+                                   tooltip='Y component of compensation field')
+        self.pm.register_parameter('Ez',
+                                   NumberValue(default=-1.03, unit='', min=-1.1, max=1.1),
+                                   tooltip='Z component of compensation field')
+
+    @reimplement
+    def exp_prepare(self):
+        self.logger.setLevel(logging.INFO)
+        self.multipoles = ['Ex','Ey','Ez','U1','U2','U3','U4','U5']
+        self.multipole_matrix = [
+            [-7.23383059e-01,  1.86301820e+00, -2.85486169e+00,
+             -1.23375234e-01,  2.75303363e-01,  3.11410190e-04,
+             -8.02809599e-02, -1.82120644e-01],
+           [-7.24922370e-01,  1.85474591e+00,  2.65610470e+00,
+            -1.22592722e-01,  2.77594757e-01,  1.23409756e-04,
+             1.40348748e-01, -1.82191007e-01],
+           [-8.33047518e-01, -5.20202754e-01, -4.65450401e-02,
+             6.19107261e-02,  1.81891333e-03,  1.92836245e-04,
+            -3.47806928e-04,  1.20770997e-01],
+           [-2.88305789e+00, -2.66826827e+00, -1.58106180e-01,
+             3.14131836e-01,  5.44462727e-03,  6.93647002e-04,
+             4.30205616e-03,  3.76810386e-01],
+           [-5.48623987e+00, -4.43638865e+00, -2.86501687e-01,
+             5.67244848e-01,  1.25671722e-02,  1.62018569e-03,
+             6.33821377e-02, -4.03378458e-01],
+           [-4.63533767e+00, -3.07242571e+00, -2.33013405e-01,
+             4.26202415e-01,  2.02366318e-02,  1.52045503e-03,
+             8.21531240e-02, -9.28370320e-01],
+           [-1.38918608e+00, -6.51067046e-01, -6.28836920e-02,
+             9.72111966e-02,  6.52871742e-03,  4.50186605e-04,
+             2.43751883e-02, -2.76017711e-01],
+           [ 6.36689807e-01, -5.55005828e-01, -5.05542420e-02,
+             7.14767943e-02,  8.30435775e-04, -1.06077494e-04,
+             6.45565677e-03, -1.74329400e-01],
+           [ 1.96780969e+00, -2.76134832e+00, -1.68576690e-01,
+             3.43222717e-01,  2.02934775e-03, -2.93133658e-04,
+             2.69725621e-02, -6.01659275e-01],
+           [ 4.24632519e+00, -3.95180032e+00,  1.04096446e-01,
+             4.39684654e-01, -1.48771048e-02, -1.06930396e-03,
+            -1.36038848e-02,  9.68650132e-02],
+           [ 3.90376446e+00, -2.32187794e+00,  3.15665634e-01,
+             2.22757860e-01, -1.41392874e-02, -1.19110482e-03,
+            -4.62465554e-02,  7.35293893e-01],
+           [ 1.19239509e+00, -4.20388609e-01,  1.02042393e-01,
+             3.52576597e-02, -3.90789551e-03, -3.69220552e-04,
+            -1.44785952e-02,  2.26658219e-01],
+           [-2.56243664e+00,  7.15524334e-01, -3.73815935e-01,
+            -1.84967192e-01, -4.29687757e-02,  4.80571128e-04,
+             1.05831023e-01,  7.16151897e-01],
+           [-1.30815979e+00,  1.05044726e+00,  5.26492741e-01,
+            -2.68496778e-01, -7.87730813e-02,  4.08291781e-04,
+            -1.71483888e-01, -3.34561506e-01],
+           [ 1.24752730e+00,  3.53946256e-01, -5.48622122e-01,
+            -8.46647819e-02, -3.62553459e-02, -2.30884707e-05,
+             1.73788854e-01, -1.04927364e+00],
+           [-7.99846105e-01,  2.77481922e+00, -1.20670011e-01,
+            -1.87678421e-01, -1.38638207e-01, -3.09407019e-03,
+             3.22429021e-02, -2.00920810e-01],
+           [-7.83242038e-01,  2.77100282e+00, -1.22209641e-01,
+            -1.86770630e-01, -1.38393855e-01,  3.51268091e-03,
+            3.28108708e-02, -2.04283231e-01]
+        ]
+
+        # self.pm.register_parameter('freq_397_cooling', 
+        self.IonStorage.freq_397_dp = self.freq_397_cooling
+        self.IonStorage.freq_397_far_detuned = self.freq_397_far_detuned
+        self.IonStorage.freq_866_dp = self.freq_866_cooling
+        self.IonStorage.att_397_dp = self.attenuation_397
+        self.IonStorage.att_397_far_detuned = self.attenuation_397_far_detuned
+        self.IonStorage.att_866_dp = self.attenuation_866
+
+    @kernel
+    def set_DC(self):
+
+        #self.DC.init()
+
+        # value of -1 means software cannot set it
+        # also be careful that software_dc_ids[0] is DC01
+        software_dc_ids = [13, 12, 21, 20, 23, 11, 8, 4,
+                           1, 14, 16, 15, 22, 9, 2, 19, 7] 
+        my_voltages = np.array([0.0 for swdcid in software_dc_ids]) 
+
+        multipoles_values = [self.Ex, self.Ey, self.Ez, 0.00, 15.0,  30.00, 0.00, 0.00] 
+        #multipoles_values = [0.1, 0.2, 0.3, 1.00, 2.0, 3.0, 4.00, 5.00]  for testing
+        for v in range(len(my_voltages)):
+            for m in range(len(self.multipoles)):
+                my_voltages[v] += (multipoles_values[m]
+                                    * self.multipole_matrix[v][m])
+        
+        threshold = 9.9
+
+        for i in range(30):
+            self.core.break_realtime()
+            write_voltage = 0.0
+                
+            if i not in software_dc_ids:
+                self.DC.write_dac(i,write_voltage)
+                continue
+            
+            for j in range(len(software_dc_ids)):
+                if software_dc_ids[j] != i:
+                    continue
+                current_voltage = my_voltages[j]
+                if (current_voltage >= -threshold and
+                        current_voltage <= threshold):
+                    write_voltage = current_voltage
+                
+                else:
+                    self._log.error(
+                        'DC out of range:', current_voltage, ', resetting to 0.0!')
+                    raise Exception('DC out of range, resetting to 0.0!')
+                
+                break
+
+            self.DC.write_dac(i, write_voltage)  
+        
+        
+        self.DC.load()
+        self._log.info('All DACs successfully set.')
+
+    @kernel 
+    def sequence(self):
+        self.logger.info('Start Program')
+
+        self.core.reset()
+        # TODO:
+        # Turn off ALL DDS
+        # set DC
+        self.set_dc()
+        self.dm.init_DDS()
+        self.TurnOffAll.sequence()
+        self.IonStorage.sequence()
+
+        delay(100*ms)
+        # self.setup_run()
+        # self.seq.set_dc.run()
+        # self.seq.ion_store.run()
+        # delay(5*us)
+        
+        
+        # # Set good trapping parameters
+        # self.dds_397_dp.set(self.freq_397_cooling)
+        # self.dds_866_dp.set(self.freq_866_cooling)
+        # self.dds_854_dp.set(self.freq_854_dp)
+    
+        # self.dds_397_dp.set_att(self.attenuation_397)
+        # self.dds_866_dp.set_att(self.attenuation_866)
+        # self.dds_854_dp.set_att(self.attenuation_854)
+        # self.dds_397_dp.sw.on()
+        # self.dds_866_dp.sw.on()
+        # if self.enable_854:
+        #     self.dds_854_dp.sw.on()
+        # else:
+        #     self.dds_854_dp.sw.off()
+
+        # # 397 far detuned
+        # self.dds_397_far_detuned.set(self.freq_397_far_detuned)
+        # self.dds_397_far_detuned.set_att(self.attenuation_397_far_detuned)
+        # if self.enable_397_sos:
+        #     self.dds_397_far_detuned.sw.on()
+        # else:
+        #     self.dds_397_far_detuned.sw.off()
+
+        # #temporary test to set flickering aoms for 729
+        # aomon = True
+        # self.dds_729_dp.set(240*MHz)
+        # self.dds_729_sp.set(80*MHz)
+        # self.dds_729_dp.set_att(13*dB)
+        # self.dds_729_sp.set_att(11*dB)
+
+        # # self.dds_729_sp.sw.on()
+        # # self.dds_729_dp.sw.on()
+    
+        
+        # self.dds_854_dp.set_att(10*dB)
+        # freq = 40
+        # while False:
+        #     delay(1*ms)
+        #     if aomon:
+        #         self.dds_866_dp.sw.off()
+        #         #self.dds_729_sp.sw.off()
+        #         #self.dds_397_far_detuned.sw.off()
+        #         #self.dds_397_dp.sw.off()
+        #         delay(500*ms)
+        #     else:
+        #         self.dds_866_dp.sw.on()
+        #         #self.dds_729_sp.sw.on()
+        #         #self.dds_397_far_detuned.sw.on()
+        #         #self.dds_397_dp.sw.off()
+        #         delay(500*ms)
+        #     aomon = not aomon
+
+
+        # delay(1*ms)
+        # while True:
+        #     self.core.break_realtime()
+        #     delay(10*ms)
+
+        #     with parallel:
+        #         if self.scheduler.check_pause():
+        #             self.scheduler.submit()
+        #             break
+               
+        #         with sequential:
+
+        #             if self.enable_diff_mode:
+
+        #                 self.dds_866_dp.sw.off()
+        #                 delay(10*us)
+
+        #                 num_pmt_pulses1=self.ttl_pmt_input.count(
+        #                     self.ttl_pmt_input.gate_rising(self.pmt_sampling_time)
+        #                 )
+        #                 delay(30*us)
+
+        #                 self.dds_866_dp.sw.on()
+        #                 delay(10*us)
+
+        #                 num_pmt_pulses2=self.ttl_pmt_input.count(
+        #                     self.ttl_pmt_input.gate_rising(self.pmt_sampling_time)
+        #                 )
+        #                 delay(30*us)
+
+        #                 num_pmt_pulses = num_pmt_pulses2 - num_pmt_pulses1
+
+        #             else:
+                    
+        #                 num_pmt_pulses=self.ttl_pmt_input.count(
+        #                     self.ttl_pmt_input.gate_rising(self.pmt_sampling_time)
+        #                 )
+        #                 delay(30*us)
+
+        #             self.experiment_data.insert_nd_dataset("PMT_count", 0, num_pmt_pulses)
+
+
+            #self.dds_866_dp.sw.off()
+            #delay(500*ms)
+            #self.dds_866_dp.sw.on()
+            #delay(500*ms)
+        # self.core.break_realtime()     
+        # # print("Start Program")
+        # # self.setup_run()
+        # # self.seq.set_dc.run()
+        # # self.seq.ion_store.run()
+        # # delay(5*us)
+
+        
+p        # self.dm.init_DDS()
+        
+        # self.IonStorage.sequence()

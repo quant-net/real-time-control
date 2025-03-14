@@ -12,7 +12,9 @@ class PmtCounter(ExperimentInterface):
     @reimplement
     def exp_parameters(self):
         self.pm.register_parameter('readout_duration', 0.0)
-        self.pm.register_parameter('enable_866_diff_mode', BooleanValue(False))
+        # self.pm.register_parameter('enable_866_diff_mode', BooleanValue(False))
+        self.enable_866_diff_mode = False
+        self.disable_866 = True
 
     @kernel
     def _clear_pmt(self):
@@ -27,7 +29,11 @@ class PmtCounter(ExperimentInterface):
 
     @kernel
     def sequence(self):
+        if self.disable_866:
+            self.root.dds_866.sw.off()
+
         if self.enable_866_diff_mode:
+            # self.root.dds_866.sw.on()
             at_mu(now_mu())
             delay(10 * us)
             photon_count_with_866 = self._get_photon_count()

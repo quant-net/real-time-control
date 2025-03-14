@@ -1,0 +1,70 @@
+from core.experiment_interface import reimplement
+from artiq.experiment import Experiment, kernel, NumberValue
+from subsequences.doppler_cooling import DopplerCooling
+from subsequences.ion_storage import IonStorage
+from utils.ostu import compute_otsu_threshold
+
+
+class RabiHist(Experiment):
+    ...
+
+    @kernel
+    def sequence(self):        
+        print("Running the script")
+        self.IonStorage.sequence()
+        delay(5 * us)
+         
+        for i in range(2):
+            sample_num = 0
+            while sample_num < self.samples:
+            
+                # Doppler cooling    
+                self.DopperCooling.sequence()
+
+                if i == 0:
+                    num_pmt_pulses = self.seq.readout_397.run(turn_off_866=False)
+                else:
+                    num_pmt_pulses = self.seq.readout_397.run(turn_off_866=True)
+                
+                #protect ion
+                self.IonStorage.sequence()
+                delay(5 * us)
+
+                
+                for bin_i in range(self.num_bins - 1): 
+                    
+                    if num_pmt_pulses < (bin_i + 1) * self.bin_width:
+                        self.hist_counts[bin_i] += 1
+                        self.experiment_data.insert_nd_dataset("rabi_hist_counts", bin_i, self.hist_counts[bin_i])
+                        break
+                self.raw_data[i*self.samples+sample_num-1]=num_pmt_pulses
+                
+                delay(5*ms)
+
+                sample_num += 1
+                
+            if i == 0:
+                print("CONTINUING IN 1 SECONDS")
+                delay(1 * s)
+        self.dds_866.sw.on()
+        self.IonStorage.sequence()
+
+        delay(5*us)
+
+    def analyze(self):    
+        try:
+            # Apply Otsu's thresholding using OpenCV 4
+            binary = otsu_threshold_manual(self.raw_data)
+
+            self.experiment_data.set_list_dataset("threshold", 1, broadcast=True)
+            self.experiment_data.append_list_dataset("threshold", binary)
+
+            print("Threshold: ", binary)
+
+            self.parameter_manager.set_param(
+                "readout/threshold",
+                binary
+            )
+        except Exception:
+            print("Failed to find threshold")
+        

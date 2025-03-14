@@ -14,12 +14,14 @@ class DopplerCooling(ExperimentInterface):
         self.pm.register_dds_defaults('dds_866')
         self.pm.register_dds_defaults('dds_854')
         self.pm.register_dds_defaults('dds_397')
-        self.pm.register_parameter('duration', NumberValue(100, 'us'))
+        # self.pm.register_parameter('duration', NumberValue(100, 'us'))
+        self.pm.register_parameter('duration', NumberValue(3000, 'us'))
         self.pm.register_parameter('repumper_extra_duration',
                                    NumberValue(5, 'us'))
 
     @reimplement
     def exp_prepare(self):
+
         self.SPExcitation.duration = self.duration
         self.SPExcitation.repumper_extra_duration = \
             self.repumper_extra_duration
