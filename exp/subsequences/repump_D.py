@@ -11,8 +11,7 @@ class RepumpD(ExperimentInterface):
         
     @reimplement
     def exp_parameters(self):
-        self.pm.register_parameter('duration', 
-                              NumberValue(default=0, unit='ms'))
+        self.pm.register_parameter('duration', NumberValue(default=200e-6, unit='us'))
         self.pm.register_dds_defaults('dds_866')
         self.pm.register_dds_defaults('dds_854')
 

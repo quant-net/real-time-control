@@ -17,22 +17,29 @@ class HistogramPlot(pyqtgraph.PlotWidget):
 
 
     def data_changed(self, data, mods, title, arg1, arg2):
-        if title is None:
-            try:
-                title = data.get(self.args.plot_title, (False,None))[1]
-            except KeyError:
-                title = ""
+        
+        title = ''
         try:
-            y = data[self.args.y][1]
-            fit = data.get(self.args.fit, (False, None))[1] or [1 for _ in range(10)]
+            plot_title = self.args.plot_title
+            #print(plot_title, data[plot_title], data)
+            if plot_title:
+                title = data[plot_title]                
+        except:            
+            title = ''
+        # print(data)
+        try:
+            y = data[self.args.y]
+            
+            # fit = data.get(self.args.fit, (False, None))[1] or [1 for _ in range(10)]
             if self.args.x is None:
                 x = None
             else:
-                x = data[self.args.x][1]
+                x = data[self.args.x]
+            #print('hist_data', data, self.args)
             fit = data.get(self.args.fit, (False, None))[1]
-            x_units = data.get(self.args.x_units, (False, None))[1] or 1
-            x_label = data.get(self.args.x_label, (False, None))[1] or ""
-            y_label = data.get(self.args.y_label, (False, None))[1] or ""
+            x_units = data.get(self.args.x_units, (False, None))
+            x_label = data.get(self.args.x_label, False) or ""
+            y_label = data.get(self.args.y_label, False) or ""
         except KeyError:
             return
         if x is None:
@@ -41,9 +48,9 @@ class HistogramPlot(pyqtgraph.PlotWidget):
         # axis scaling
         if x_units is not None:
             x = x / x_units
-
+    
         if len(y) and len(x) == len(y) + 1:
-
+            self.clean()
             self.clear()
             self.plot(x, y, stepMode=True, fillLevel=0,
                       brush=(0, 0, 255, 150))
@@ -51,13 +58,34 @@ class HistogramPlot(pyqtgraph.PlotWidget):
             self.setLabel('left', y_label, **self.labelStyle)
             self.setTitle(title)
 
-            # draw fit
-            if fit is not None:
-                # style
-                pen = pyqtgraph.mkPen(color='r', width=4)
-                self.plot(np.linspace((x[1] + x[0]) / 2, (x[-1] + x[-2]) / 2, len(y)), fit, pen=pen)
+            # # draw fit
+            # if fit is not None:
+            #     # style
+            #     pen = pyqtgraph.mkPen(color='r', width=4)                
+            #     self.plot(np.linspace((x[1] + x[0]) / 2, (x[-1] + x[-2]) / 2, len(y)), fit, pen=pen)
         else:
             print("Plot Hist: x and y dimensions don't agree")
+
+
+    def load(self, data):
+        """Load the data from datasets"""
+        pass
+
+    def reshape(self):
+        """Reshape data into the correct dimension"""
+        pass
+
+    def clean(self):
+        """Clean the data so it can be plotted"""
+        pass
+
+    def validate(self):
+        """Validate the data can be plotted"""
+        pass
+
+    def draw(self):
+        """Plot the data"""
+        pass
 
 
 def main():

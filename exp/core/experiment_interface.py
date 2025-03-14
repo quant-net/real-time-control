@@ -1,5 +1,4 @@
-from artiq.experiment import HasEnvironment, portable, kernel
-from artiq.language.core import now_mu
+from artiq.experiment import HasEnvironment, portable, rpc
 from core.device_manager import DeviceManager
 from core.parameter_manager import ParameterManager
 from core.time_manager import TimeManager
@@ -101,13 +100,13 @@ class ExperimentInterface(HasEnvironment):
     def prepare(self):
         self._is_prepared = True
         self.logger.info('preparing experiment...')
-        self._prepare_recursive()
+        self.call_recursively('exp_prepare')
         self.logger.info('experiment prepared')
 
-    def _prepare_recursive(self): 
-        self.exp_prepare()
-        # Recursively call children's build 
-        self.call_child_method('_prepare_recursive')
+    # def _prepare_recursive(self): 
+    #     self.exp_prepare()
+    #     # Recursively call children's build 
+    #     self.call_child_method('_prepare_recursive')
 
     def run(self):
         if not self._is_prepared:
@@ -118,13 +117,35 @@ class ExperimentInterface(HasEnvironment):
         self.sequence()
         self.logger.info('sequence terminated') 
 
+    # Methods for recursion ************************************************
+    def call_recursively(self, method_name, *args, **kwargs):
+        '''
+        This function first calls the method "method_name" if defined, then calls recursively the same method for all child classes, etc. 
+        '''
+        #self.logger.info(f'calling {method_name} for {self.name}')
+        try: 
+            method = getattr(self, method_name)
+        except AttributeError: 
+            pass
+        else:
+            method(*args, **kwargs)
+        finally: 
+            self.call_child_method('call_recursively', method_name, *args, **kwargs)
+         
+    # Callback methods *****************************************************
     # @kernel
     def register_event(self, device, method, arg): 
-        timestamp = 0 #now_mu()
+        #timestamp = now_mu()
+        timestamp = 0
         self.tm.event(timestamp, device, method, arg)
 
     def register_sequence(self, sequence):
         setattr(self, sequence.name, sequence)
+
+    def register_dataset(self, dataset): 
+        self._dataset = dataset
+        self._dataset.attach(self.root)
+        self.logger.info(f'initialized {self.name}\'s dataset')
 
     # Callback methods *****************************************************
     def exp_sequences(self):
@@ -150,6 +171,10 @@ class ExperimentInterface(HasEnvironment):
         pass
 
     def exp_prepare(self): 
+        '''
+        - Assign here new values to parameters
+        - Register here any dataset 
+        '''
         pass 
 
     @portable

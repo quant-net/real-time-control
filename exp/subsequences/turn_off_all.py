@@ -1,5 +1,5 @@
 from core.experiment_interface import ExperimentInterface, reimplement
-from artiq.experiment import parallel, kernel
+from artiq.experiment import parallel, kernel, sequential, delay
 from artiq.language.units import *
 
 class TurnOffAll(ExperimentInterface):
@@ -13,7 +13,22 @@ class TurnOffAll(ExperimentInterface):
     @kernel
     def sequence(self):  
         with parallel:
-            self.root.dds_397.sw.off()
-            self.root.dds_729.sw.off()
-            self.root.dds_866.sw.off()
-            self.root.dds_854.sw.off()
+            with sequential:
+                self.root.dds_397.set(0.0)
+                self.root.dds_397.sw.off()
+            with sequential:
+                self.root.dds_729.set(0.0)
+                self.root.dds_729.sw.off()
+            with sequential:
+                self.root.dds_866.set(0.0)
+                self.root.dds_866.sw.off()
+            with sequential:
+                self.root.dds_854.set(0.0)
+                self.root.dds_854.sw.off()
+            # For testing:
+            delay(5*us)
+        
+            
+            
+            
+            

@@ -1,0 +1,12 @@
+{
+    "rabi_excitation": [
+        {
+            "name": "dds_729_att",
+            "value": -17
+        },
+        {
+            "name": "dds_729_freq",
+            "value": 5
+        }
+    ]
+}

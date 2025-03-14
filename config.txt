@@ -1,0 +1,5 @@
+[EXP_RESULTS]
+ROOT_FOLDER = ~/Documents/Experimental_data
+
+[PARAMS]
+JSON_PARAMS = params.json

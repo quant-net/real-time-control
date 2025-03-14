@@ -9,8 +9,8 @@ class ScanModel(Model):
     # datasets
     namespace = ""                     #: Dataset key under which all datasets are created
     mirror_namespace = 'current_scan'  #: Dataset key under which all datasets are mirrored -- datasets under this key are plotted by the current scan applet
-    broadcast = False                  #: If True all datasets besides the main fit dataset are broadcast when created
-    persist = False                    #: If True all datasets besides the main fit dataset are persisted
+    broadcast = True                  #: If True all datasets besides the main fit dataset are broadcast when created
+    persist = True                    #: If True all datasets besides the main fit dataset are persisted
     save = True                        #: If True all datasets besides the main fit dataset are save to the hdf5 file
 
     # settings
@@ -23,37 +23,19 @@ class ScanModel(Model):
     bin_end = 'auto'
 
     # plot format configuration
-    x_label = 'x_label'     #: Label of the x-axis for the current scan plot.
-    y_label = 'y_label'     #: Label of the y-axis for the current scan plot.
-    x_scale = 1             #: Scale of the x-axis for the current scan plot.
-    y_scale = 1             #: Scale of the y-axis for the current scan plot.
-    x_units = 'x_units'     #: Unit of the x-axis for the current scan plot.
-    y_units = 'y_units'     #: Unit of the y-axis for the current scan plot.
-    plot_title = 'plot_title' #: Title of the current scan plot.
+    x_label = 'x_label'
+    y_label = 'y_label'
+    x_scale = 1
+    y_scale = 1
+    x_units = 'x_units'
+    y_units = 'y_units'
+    plot_title = 'plot_title'
+    n_bins = 50
+    
 
-    # instance variables
-    counts = None  #: Contains the value returned by each call to the Scan measure method() -- contains a value for each scan point, repeat, and pass.
-
-    def report(self):
-        """Generate a report string that displays the values of the stat datasets."""
-        str = ""
-        for key in ['bins', 'counts', 'error', 'hist', 'mean', 'nbins']:
-            v = self.stat_model.get(key).items()
-            str += "[{0}]\n {1}\n\n".format(key, v)
-        for k, v in self.get(['points']).items():
-            str += "[{0}]\n {1}\n\n".format(k, v)
-        return str
+    counts = None 
 
     def build(self, bind=True, **kwargs):
-        # don't bind the child models to their namespaces yet since our namespace hasn't been set.
-        # self.fit_model = Model(self,
-        #                        bind=False,
-        #                        mirror=self.mirror,
-        #                        mirror_namespace=self.mirror_namespace,
-        #                        broadcast=self.broadcast,
-        #                        persist=self.persist,
-        #                        save=self.save)
-        
         self.stat_model = Model(self,
                                 bind=False,
                                 mirror=self.mirror,
@@ -62,39 +44,21 @@ class ScanModel(Model):
                                 persist=self.persist,
                                 save=self.save)
 
-        # for monitoring histograms of each scan point
         if self.enable_histograms:
             self.hist_model = HistModel(self,
                                         bind=False,
                                         discrete=True,
                                         aggregate=True,
-                                        mirror=self.mirror,
-                                        x_label="PMT Counts",
+                                        mirror=self.mirror,                                    
                                         broadcast=self.broadcast,
                                         persist=self.persist,
                                         save=self.save)
 
-        self.defaults_model = Model(self,
-                                    bind=False,
-                                    mirror=False)
-
-        # create a logger and reset the model state.
-        self._name = self.__class__.__name__
+        # create a logger
         self._logger = logging.getLogger('scan')
-        # self.reset_state()
-        # self._fit_saved = False
-        
+
         # bind the scan model and its child models to their namespaces
         super().build(bind, **kwargs)
-
-    # def reset_state(self):
-    #     """Reset state variables"""
-    #     self.fit_performed = False
-    #     self._fit_saved = False
-    #     self.fit_valid = None
-    #     self.fit_valid_pre = None
-    #     self.fit_valid_soft = None
-    #     self.fit_valid_strong = None
 
     def bind(self):
         """Bind the scan model to it's namespace and additional sub-spaces for fits, stats, hists, and defaults."""
@@ -102,27 +66,26 @@ class ScanModel(Model):
         # map and bind the scan model namespace first because child models extend off of our namespace
         super().bind()
 
-        # now bind the child models to their namespaces
-        # self.fit_model._namespace = self.namespace + '.fits'
-        # self.fit_model._mirror_namespace = self.mirror_namespace + '.fits'
-        # self.fit_model.bind()
         self.stat_model.namespace = self.namespace + '.stats'
         self.stat_model.mirror_namespace = self.mirror_namespace + '.stats'
         self.stat_model.bind()
         if self.enable_histograms:
             self.hist_model.namespace = self.namespace + '.hist'
             self.hist_model.mirror_namespace = 'current_hist'
-            self.hist_model.plot_title = self.plot_title
+            self.hist_model.plot_title = 'Histogram of PMT counts'
+            self.hist_model.x_label = f"Bins (size: {self.n_bins})"
             self.hist_model.bind()
-        self.defaults_model.namespace = self.namespace + '.defaults'
-        self.defaults_model.bind()
+        # self.defaults_model.namespace = self.namespace + '.defaults'
+        # self.defaults_model.bind()
 
-    def attach(self, scan):
-        """ Attach the scan to the models """
+    def attach(self, scan):        
         self._scan = scan
+        n_bins = getattr(self._scan, 'n_bins', self.n_bins)
         n_shots = getattr(self._scan, 'n_shots', 0)
+        print("Shots", n_shots)
         self.n_shots = self.stat_model.n_shots = n_shots
-        n_bins = getattr(self._scan, 'n_bins', 10)
+        print("Shots", self.stat_model.n_shots)
+
         self.n_bins = self.stat_model.n_bins = n_bins
         self.bins = self.stat_model.bins = np.linspace(-0.5, self.n_bins - 0.5, self.n_bins + 1)
         if self.enable_histograms:
@@ -132,13 +95,6 @@ class ScanModel(Model):
                 bin_end = self.bin_end
             self.hist_model.init_bins(bin_start=self.bin_start, bin_end=bin_end, nbins=self.n_bins)
 
-    def load(self):
-        """Fetches the 'x', 'means', 'errors', and 'counts' datasets and sets their values to attributes of the model."""
-        self.load_xs()
-        self.load_means()
-        self.load_errors()
-        self.load_counts()
-
     def init_datasets(self, scan_values, n_results):
         """Initializes all datasets pertaining to scans.  
         This method is called by the scan during the initialization stage.
@@ -147,11 +103,12 @@ class ScanModel(Model):
         shape = np.array([len(scan_values)])
         shape = list(shape)
         self.plot_shape = shape+[n_results]
-
+        print("N_results", n_results)
         # set experiment rid
         if not(hasattr(self._scan, 'scheduler')):
             raise NotImplementedError('The scan has no scheduler attribute.'
                                       'Did you forget to call super().build()?')
+        
         self.set('rid', self._scan.scheduler.rid)
 
         # don't draw plots while initializing
@@ -165,7 +122,8 @@ class ScanModel(Model):
         self.init_plots()
 
         # initialize stats
-        self.stat_model.init('counts', shape=shape + [self.n_shots], fill_value=0, dtype=np.int32)
+        print("Shots", self.n_shots)
+        self.stat_model.init('counts', shape=shape + [n_results], fill_value=0, dtype=np.int32)
         self.stat_model.init('results', shape=shape + [n_results], varname='results')
         self.stat_model.init('errors', shape=shape + [n_results])
         if self.enable_histograms:
@@ -226,7 +184,7 @@ class ScanModel(Model):
     #         self.stat_model.write('nbins')
     #         self.stat_model.write('bins')
     #         self.stat_model.write('hist')
-    #         self.hist_model.init_datasets()
+    #         selfinit_datasets.hist_model.init_datasets()
 
         # elif dimension is 1:
         #     # write scan points
@@ -248,7 +206,7 @@ class ScanModel(Model):
         self.set('plots.trigger', 1)
 
     def mutate_counts(self, idx_scan_value, counts):
-        i = ((idx_scan_value, idx_scan_value + 1), (0, len(counts)))
+        i = ((idx_scan_value, idx_scan_value + 1), (0, len(counts)))        
         self.stat_model.mutate('counts', i, counts, update_local=False)
 
         # mutate the local counts array (so it can be written when a scan resumes)
@@ -283,9 +241,8 @@ class ScanModel(Model):
         if self.broadcast is False:
             which = 'mirror'
 
-        print(idx_scan_value, x, y)
-
         i = idx_scan_value
+        # TODO: check why x is a matrix and y is a matrix
         self.mutate('plots.x', i, x, varname='x', which=which)
         self.mutate('plots.y', i, y, varname='y', which=which)
         if error is not None:

@@ -499,115 +499,115 @@ device_db["urukul2_ch3"] = {
     }
 }
 
-device_db["eeprom_urukul3"]={
-    "type": "local",
-    "module": "artiq.coredevice.kasli_i2c",
-    "class": "KasliEEPROM",
-    "arguments": {"port": "EEM8"}
-}
+# device_db["eeprom_urukul3"]={
+#     "type": "local",
+#     "module": "artiq.coredevice.kasli_i2c",
+#     "class": "KasliEEPROM",
+#     "arguments": {"port": "EEM8"}
+# }
 
-device_db["spi_urukul3"]={
-    "type": "local",
-    "module": "artiq.coredevice.spi2",
-    "class": "SPIMaster",
-    "arguments": {"channel": 0x000022}
-}
+# device_db["spi_urukul3"]={
+#     "type": "local",
+#     "module": "artiq.coredevice.spi2",
+#     "class": "SPIMaster",
+#     "arguments": {"channel": 0x000022}
+# }
 
-device_db["ttl_urukul3_io_update"] = {
-    "type": "local",
-    "module": "artiq.coredevice.ttl",
-    "class": "TTLOut",
-    "arguments": {"channel": 0x000023}
-}
+# device_db["ttl_urukul3_io_update"] = {
+#     "type": "local",
+#     "module": "artiq.coredevice.ttl",
+#     "class": "TTLOut",
+#     "arguments": {"channel": 0x000023}
+# }
 
-device_db["ttl_urukul3_sw0"] = {
-    "type": "local",
-    "module": "artiq.coredevice.ttl",
-    "class": "TTLOut",
-    "arguments": {"channel": 0x000024}
-}
+# device_db["ttl_urukul3_sw0"] = {
+#     "type": "local",
+#     "module": "artiq.coredevice.ttl",
+#     "class": "TTLOut",
+#     "arguments": {"channel": 0x000024}
+# }
 
-device_db["ttl_urukul3_sw1"] = {
-    "type": "local",
-    "module": "artiq.coredevice.ttl",
-    "class": "TTLOut",
-    "arguments": {"channel": 0x000025}
-}
+# device_db["ttl_urukul3_sw1"] = {
+#     "type": "local",
+#     "module": "artiq.coredevice.ttl",
+#     "class": "TTLOut",
+#     "arguments": {"channel": 0x000025}
+# }
 
-device_db["ttl_urukul3_sw2"] = {
-    "type": "local",
-    "module": "artiq.coredevice.ttl",
-    "class": "TTLOut",
-    "arguments": {"channel": 0x000026}
-}
+# device_db["ttl_urukul3_sw2"] = {
+#     "type": "local",
+#     "module": "artiq.coredevice.ttl",
+#     "class": "TTLOut",
+#     "arguments": {"channel": 0x000026}
+# }
 
-device_db["ttl_urukul3_sw3"] = {
-    "type": "local",
-    "module": "artiq.coredevice.ttl",
-    "class": "TTLOut",
-    "arguments": {"channel": 0x000027}
-}
+# device_db["ttl_urukul3_sw3"] = {
+#     "type": "local",
+#     "module": "artiq.coredevice.ttl",
+#     "class": "TTLOut",
+#     "arguments": {"channel": 0x000027}
+# }
 
-device_db["urukul3_cpld"] = {
-    "type": "local",
-    "module": "artiq.coredevice.urukul",
-    "class": "CPLD",
-    "arguments": {
-        "spi_device": "spi_urukul3",
-        "sync_device": None,
-        "io_update_device": "ttl_urukul3_io_update",
-        "refclk": 125000000.0,
-        "clk_sel": 2
-    }
-}
+# device_db["urukul3_cpld"] = {
+#     "type": "local",
+#     "module": "artiq.coredevice.urukul",
+#     "class": "CPLD",
+#     "arguments": {
+#         "spi_device": "spi_urukul3",
+#         "sync_device": None,
+#         "io_update_device": "ttl_urukul3_io_update",
+#         "refclk": 125000000.0,
+#         "clk_sel": 2
+#     }
+# }
 
-device_db["urukul3_ch0"] = {
-    "type": "local",
-    "module": "artiq.coredevice.ad9910",
-    "class": "AD9910",
-    "arguments": {
-        "pll_n": 32,
-        "chip_select": 4,
-        "cpld_device": "urukul3_cpld",
-        "sw_device": "ttl_urukul3_sw0"
-    }
-}
+# device_db["urukul3_ch0"] = {
+#     "type": "local",
+#     "module": "artiq.coredevice.ad9910",
+#     "class": "AD9910",
+#     "arguments": {
+#         "pll_n": 32,
+#         "chip_select": 4,
+#         "cpld_device": "urukul3_cpld",
+#         "sw_device": "ttl_urukul3_sw0"
+#     }
+# }
 
-device_db["urukul3_ch1"] = {
-    "type": "local",
-    "module": "artiq.coredevice.ad9910",
-    "class": "AD9910",
-    "arguments": {
-        "pll_n": 32,
-        "chip_select": 5,
-        "cpld_device": "urukul3_cpld",
-        "sw_device": "ttl_urukul3_sw1"
-    }
-}
+# device_db["urukul3_ch1"] = {
+#     "type": "local",
+#     "module": "artiq.coredevice.ad9910",
+#     "class": "AD9910",
+#     "arguments": {
+#         "pll_n": 32,
+#         "chip_select": 5,
+#         "cpld_device": "urukul3_cpld",
+#         "sw_device": "ttl_urukul3_sw1"
+#     }
+# }
 
-device_db["urukul3_ch2"] = {
-    "type": "local",
-    "module": "artiq.coredevice.ad9910",
-    "class": "AD9910",
-    "arguments": {
-        "pll_n": 32,
-        "chip_select": 6,
-        "cpld_device": "urukul3_cpld",
-        "sw_device": "ttl_urukul3_sw2"
-    }
-}
+# device_db["urukul3_ch2"] = {
+#     "type": "local",
+#     "module": "artiq.coredevice.ad9910",
+#     "class": "AD9910",
+#     "arguments": {
+#         "pll_n": 32,
+#         "chip_select": 6,
+#         "cpld_device": "urukul3_cpld",
+#         "sw_device": "ttl_urukul3_sw2"
+#     }
+# }
 
-device_db["urukul3_ch3"] = {
-    "type": "local",
-    "module": "artiq.coredevice.ad9910",
-    "class": "AD9910",
-    "arguments": {
-        "pll_n": 32,
-        "chip_select": 7,
-        "cpld_device": "urukul3_cpld",
-        "sw_device": "ttl_urukul3_sw3"
-    }
-}
+# device_db["urukul3_ch3"] = {
+#     "type": "local",
+#     "module": "artiq.coredevice.ad9910",
+#     "class": "AD9910",
+#     "arguments": {
+#         "pll_n": 32,
+#         "chip_select": 7,
+#         "cpld_device": "urukul3_cpld",
+#         "sw_device": "ttl_urukul3_sw3"
+#     }
+# }
 
 device_db["led0"] = {
     "type": "local",

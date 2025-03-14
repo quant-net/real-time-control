@@ -1,5 +1,5 @@
 from datasets.model import *
-from datasets.curvefits import *
+from exp.old.curvefits import *
 import numpy as np
 from math import *
 

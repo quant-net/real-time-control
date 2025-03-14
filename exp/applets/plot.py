@@ -1,4 +1,3 @@
-# Base class for plot applets used in the NIST scan framework
 import artiq.applets.simple as plot_xy_parent
 import pyqtgraph
 
@@ -41,7 +40,6 @@ class Plot(pyqtgraph.PlotWidget):
 
     def __init__(self, args, req):
         # EP Ho aggiunto req per farlo andare 
-        print(req)
         self.args = args
         self.set_config(pyqtgraph)
         pyqtgraph.PlotWidget.__init__(self)
@@ -51,7 +49,7 @@ class Plot(pyqtgraph.PlotWidget):
         pyqtgraph.setConfigOption('foreground', self.style['foreground']['color'])
 
     def data_changed(self, data, metadata, persist, mod_buffer):
-        """Data changed handler.  load, reshape, validate, clean, and then plot the new data."""
+        """Data changed handler. load, reshape, validate, clean, and then plot the new data."""
         if self.load(data) is not False:
             self.reshape()
             try:

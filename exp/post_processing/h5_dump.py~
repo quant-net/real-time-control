@@ -1,0 +1,15 @@
+import argparse
+import csv
+import h5py
+import numpy as np
+import sys
+
+def dump(filename):
+    with h5py.File(filename, 'r') as hf:
+        data = hf[k]
+        if isinstance(data, h5py.Dataset):
+            d = np.array(data)
+            print(f'Group type:{k}:  {d}')
+        elif isinstance(data, h5py.Group):
+            d = np.array(data)
+            print(f'Group type:{k}:  {d}')

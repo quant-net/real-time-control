@@ -6,50 +6,86 @@ import json, os
 __all__ = ['DeviceManager']
 
 
-class _DeviceWrapper: 
-    override_methods = [
-        # TTL OUT
-        'on', 'off', 'pulse_mu', 'pulse', 
+# class _DeviceWrapper: 
+#     override_methods = [
+#         # TTL OUT
+#         'on', 'off', 'pulse_mu', 'pulse', 
         
-        # TTL INOUT
-        'count', 
+#         # TTL INOUT
+#         'count', 
 
-        # AD9910
-        'set_frequency', 'set_att', 'set_phase']
+#         # AD9910
+#         'set_frequency', 'set_att', 'set_phase']
 
-    def __init__(self, device_manager, device, device_name): 
-        self._device_manager = device_manager
-        self._device = device
-        self._device_name = device_name
-        self.tm = self._device_manager._sequencer.tm
+#     def __init__(self, device_manager, device, device_name): 
+#         self._device_manager = device_manager
+#         self._device = device
+#         self._device_name = device_name
+#         self.tm = self._device_manager._sequencer.tm
 
-        # Gets all non magic methods 
-        methods = self._non_magic_methods() 
-        if self._device_manager._sequencer.enable_time_profiling: 
-            methods = [nmm for nmm in methods if nmm not in self.override_methods]
+#         # Gets all non magic methods 
+#         methods = self._non_magic_methods() 
+#         if self._device_manager._sequencer.enable_time_profiling: 
+#             methods = [nmm for nmm in methods if nmm not in self.override_methods]
 
-        # Create all non magic and not overloaded methods
-        for m_name in methods: 
-            setattr(self, m_name, getattr(device, m_name))
+#         # Create all non magic and not overloaded methods
+#         for m_name in methods: 
+#             setattr(self, m_name, getattr(device, m_name))
 
-        # Create override methods only if they exist in _device
-        for m_name in self.override_methods:
-            if hasattr(self._device, m_name): 
-                self._register_method(m_name)
+#         # Create override methods only if they exist in _device
+#         for m_name in self.override_methods:
+#             if hasattr(self._device, m_name): 
+#                 self._register_method(m_name)
             
-    def _non_magic_methods(self): 
-        attributes = dir(self._device)
-        return [attr for attr in attributes if callable(getattr(self._device, attr)) and not attr.startswith('__') and not attr.endswith('__')]
+#     def _non_magic_methods(self): 
+#         attributes = dir(self._device)
+#         return [attr for attr in attributes if callable(getattr(self._device, attr)) and not attr.startswith('__') and not attr.endswith('__')]
 
-    def _register_method(self, method_name): 
-        method = self._wrapped_method(method_name)
-        setattr(self, method_name, method)
+#     def _register_method(self, method_name): 
+#         asdasd = self.asd(method_name)
+#         setattr(self, method_name, asdasd)
 
-    def _wrapped_method(self, method_name): 
-            def method(args): 
-                self._device_manager._sequencer.register_event(self._device_name, method_name, args)
-                eval(f'self._device.{method_name}({args})')
-            return method 
+#     def asd(self, method_name):
+#         def method(args): 
+#             print('asd')
+#             res = getattr(self._device, method_name)
+#             print('asd')
+#             try:
+#                 res(0.0)
+#             except Exception as e:
+#                 print("Error", e)
+
+#             print('asd')
+#             try:
+#                 return res(80.0e6)
+#             except Exception as e:
+#                 print("Error", e)
+            
+#             return
+#         method.__name__ = method_name        
+#         return method
+
+
+    # def _wrapped_method(self, method_name):
+    #     mtd = getattr(self._device, method_name)
+
+    #     def method(args): 
+    #         print(args)
+    #         # self._device_manager._sequencer.register_event(self._device_name,   method_name, args)
+            
+
+    #         #eval(f'{device}.{method_name}({args})')
+    #         # This is equivalent
+    #         # getattr(device, method_name)(args)
+
+    #         # for f in dir(device):                
+    #         #     if f != method_name:
+    #         #         continue
+    #         #     print(f)
+    #         #     getattr(device, f)(args)          
+    #         print('Method executed')
+                        
+    #     return method 
 
 class DeviceManager: 
     def __init__(self, sequencer):
@@ -101,15 +137,17 @@ class DeviceManager:
 
         # Wrap the device driver and assign it to _sequencer. 
         dev_driver = eval(f'self._sequencer.{dev_key}')
-        dev_wrapper = _DeviceWrapper(self, dev_driver, name)
-        setattr(self._sequencer, name, dev_wrapper) 
+        setattr(self._sequencer, name, dev_driver) 
 
-        device_attrs = self._sequencer.get_device_db().get(dev_key)
-        device_class = device_attrs.get('class')
-        if device_class.lower() == 'ad9910' and hasattr(dev_driver, 'sw'):
-            dev_sw_wrapper = _DeviceWrapper(self, dev_driver.sw, name)
-            dev_sw_name = "ttl_" + name.split("_")[1]
-            setattr(self._sequencer, dev_sw_name, dev_sw_wrapper)
+        # dev_wrapper = _DeviceWrapper(self, dev_driver, name)
+        # setattr(self._sequencer, name, dev_wrapper) 
+
+        # device_attrs = self._sequencer.get_device_db().get(dev_key)
+        # device_class = device_attrs.get('class')
+        # if device_class.lower() == 'ad9910' and hasattr(dev_driver, 'sw'):
+        #     dev_sw_wrapper = _DeviceWrapper(self, dev_driver.sw, name)
+        #     dev_sw_name = "ttl_" + name.split("_")[1]
+        #     setattr(self._sequencer, dev_sw_name, dev_sw_wrapper)
 
     def _setattr_device(self, dev_key:str) -> bool:
         if not self.check_valid_device(dev_key): 

@@ -13,16 +13,9 @@ class SimpleApplet(parent.SimpleApplet):
 
         # x/y data
         self.add_dataset("y", "Y values")
-        self.add_dataset("y2", "Y2 values", required=False)
         self.add_dataset("trigger", "", required=False)
         self.add_dataset('i_plot', "", required=False)
         self.add_dataset("x", "X values", required=False)
-
-        # error
-        self.add_dataset("error", "Error bars for each X value", required=False)
-
-        # fit
-        self.add_dataset("fit", "Fit values for each X value", required=False)
 
         # axes
         self.add_dataset("x_label", 'x-axis label', required=False)
@@ -86,10 +79,16 @@ class XYPlot(parent.Plot):
             'size': '20px'
         }
     }  #: Specifies the style of the plot.
+    axis_font = PyQt5.QtGui.QFont()
+    print('Initialize!!!!!!!!!!!!!!')       
+        
     started = False
 
-    def load(self, data):
+    def data_changed(self, data, metadata, persist, mod_buffer):                    
+        super().data_changed(data, metadata, persist, mod_buffer)
+        self.clean()            
 
+    def load(self, data):
          # don't plot if not triggered
         self._load(data, 'trigger', default=1, ds_only=False)
 
@@ -99,8 +98,6 @@ class XYPlot(parent.Plot):
         # defaults
         self.x_scale = 1
         self.y_scale = 1
-        self.fit = None
-        self.error = None
         self.x_label = None
         self.y_label = None
         self.i_plot = None
@@ -111,12 +108,6 @@ class XYPlot(parent.Plot):
         self._load(data, 'x_scale', default=1)
         self._load(data, 'y_scale', default=1)
         self._load(data, ['x', 'y'], default=None)
-        self._load(data, 'y2', default=None)
-
-        # EP self._load(data, 'i_plot', default=None)
-
-        self._load(data, 'fit', default=None)
-        self._load(data, 'error', default=None)
         self._load(data, 'rid', default=None)
 
         # don't plot if not triggered
@@ -126,38 +117,27 @@ class XYPlot(parent.Plot):
 
     def clean(self):
         """Clean the data so it can be plotted"""
-
+        super().clean()
         # format data so plots also work with 1D arrays
         if len(self.y.shape) == 1:
             self.y = np.array([self.y])
-            self.y2 = np.array([self.y2])
             self.x = np.array([self.x])
-            if self.fit is not None:
-                self.fit = np.array([self.fit])
-            if self.error is not None:
-                self.error = np.array([self.error])
 
         if self.x_scale is not None:
             self.x = self.x / self.x_scale
         if self.y_scale is not None:
             self.y = self.y / self.y_scale
-            if self.error is not None:
-                self.error /= self.y_scale
-            if self.fit is not None:
-                self.fit = self.fit / self.y_scale
 
     def validate(self):
         """Validate that the data can be plotted"""
-        try:
-            if not self.y.shape == self.x.shape:
-                print("plot_xy applet: x and y shapes don't agree")
-                return False
-
-            if self.fit is not None and not self.fit.shape == self.x.shape:
-                print("plot_xy applet: x and fit shapes don't agree")
-                return False
-        except AttributeError:
-            return False
+        return True
+        # try:
+        #     if not self.y.shape[0] == self.x.shape:
+        #         print("plot_xy applet: x and y shapes don't agree")
+        #         return False
+            
+        # except AttributeError:
+        #     return False
 
     def draw(self):
         """Plot the data"""
@@ -173,14 +153,20 @@ class XYPlot(parent.Plot):
         self.setTitle(title, size=style['size'])
 
         # draw data
-        if self.i_plot is not None:
-            self.draw_series(self.i_plot)
-        else:
-            for i in range(shape[1]):
-                self.draw_series(i)
+        # if self.i_plot is not None:
+
+        #     print(self.i_plot)
+        #     self.draw_series(self.i_plot)
+        # else:
+            # print('here', shape[1])
+            # for i in range(shape[1]):
+                # print(i)
+        for i in range(shape[1]):
+            #print("Test", i, self.y, self.y.shape)
+            self.draw_series(i)
 
         # draw axes
-        axis_font = PyQt5.QtGui.QFont()
+        axis_font = self.axis_font
         axis_font.setPixelSize(self.get_style('axes.size'))
 
         # draw x axis
@@ -200,15 +186,11 @@ class XYPlot(parent.Plot):
             self.setLabel('left', self.y_label, units=self.y_units, **self.get_style("axes.label"))
 
     def draw_series(self, i):
-        xx = np.transpose(self.x)
+        
+        x = self.x
         yy = np.transpose(self.y)
-        x = xx[i]
         y = yy[i]
-
-        y2 = None
-        if self.y2 is not None:
-            y2 = self.y2[i]
-
+    
         # don't draw if all values are nan
         if not np.isnan(y).all():
             # style
@@ -219,37 +201,6 @@ class XYPlot(parent.Plot):
 
             # plot
             self.plot(x, y, pen=pen, symbol=symbol, size=size, symbolBrush=brush)
-
-            # style 2
-            brush2 = pyqtgraph.mkBrush(color=self.get_style('plot.color2', i))
-            symbol2 = self.get_style('plot.symbol2', i)
-            size2 = self.get_style('plot.size2', i)
-            pen2 = pyqtgraph.mkPen(color=self.get_style('plot.pen2_color', i), width=self.get_style('plot.pen2_width'))
-
-
-            # plot y2
-            if y2 is not None:
-                self.plot(x, y2, pen=pen2, symbol=symbol2, size=size2, symbolBrush=brush2)
-
-        # draw fit
-        if self.fit is not None:
-            fit = self.fit[i]
-            if fit is not None:
-                # style
-                pen = self.get_style('fit.pen')
-                self.plot(x, fit, pen=pen)
-
-        # draw error
-        if self.error is not None:
-            error = self.error[i]
-            if not np.isnan(error).all():
-                # See https://github.com/pyqtgraph/pyqtgraph/issues/211
-                if hasattr(error, "__len__") and not isinstance(error, np.ndarray):
-                    error = np.array(error)
-                if len(error) == len(x):
-                    errbars = pyqtgraph.ErrorBarItem(
-                        x = np.array(x), y = np.array(y), height = 2 * error)
-                    self.addItem(errbars)
 
 def main():
     applet = SimpleApplet(XYPlot)
