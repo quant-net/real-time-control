@@ -16,6 +16,7 @@ class SimpleApplet(parent.SimpleApplet):
         self.add_dataset("trigger", "", required=False)
         self.add_dataset('i_plot', "", required=False)
         self.add_dataset("x", "X values", required=False)
+        self.add_dataset("fit", "fit values", required=False)
 
         # axes
         self.add_dataset("x_label", 'x-axis label', required=False)
@@ -79,19 +80,17 @@ class XYPlot(parent.Plot):
             'size': '20px'
         }
     }  #: Specifies the style of the plot.
-    axis_font = PyQt5.QtGui.QFont()
-    print('Initialize!!!!!!!!!!!!!!')       
+    axis_font = PyQt5.QtGui.QFont()    
         
     started = False
 
-    def data_changed(self, data, metadata, persist, mod_buffer):                    
+    def data_changed(self, data, metadata, persist, mod_buffer):           
         super().data_changed(data, metadata, persist, mod_buffer)
         self.clean()            
 
     def load(self, data):
          # don't plot if not triggered
         self._load(data, 'trigger', default=1, ds_only=False)
-
         if self.started and not self.trigger:
             return False
 
@@ -108,7 +107,8 @@ class XYPlot(parent.Plot):
         self._load(data, 'x_scale', default=1)
         self._load(data, 'y_scale', default=1)
         self._load(data, ['x', 'y'], default=None)
-        self._load(data, 'rid', default=None)
+        self._load(data, 'rid', default=None)  
+        self._load(data, 'fit', default=None)
 
         # don't plot if not triggered
         if self.started and not self.trigger:
@@ -119,6 +119,11 @@ class XYPlot(parent.Plot):
         """Clean the data so it can be plotted"""
         super().clean()
         # format data so plots also work with 1D arrays
+        try:
+            self.y.shape
+        except:
+            return
+
         if len(self.y.shape) == 1:
             self.y = np.array([self.y])
             self.x = np.array([self.x])
@@ -127,6 +132,11 @@ class XYPlot(parent.Plot):
             self.x = self.x / self.x_scale
         if self.y_scale is not None:
             self.y = self.y / self.y_scale
+        try:
+            self.fit = np.array([self.fit])
+        except:
+            pass
+                        
 
     def validate(self):
         """Validate that the data can be plotted"""
@@ -141,6 +151,7 @@ class XYPlot(parent.Plot):
 
     def draw(self):
         """Plot the data"""
+       
         # dimensions of the data
         shape = self.y.shape
 
@@ -185,22 +196,49 @@ class XYPlot(parent.Plot):
         if self.y_label is not None:
             self.setLabel('left', self.y_label, units=self.y_units, **self.get_style("axes.label"))
 
-    def draw_series(self, i):
+    def draw_series(self, i):        
+        x = self.x        
         
-        x = self.x
-        yy = np.transpose(self.y)
-        y = yy[i]
-    
+        if len(self.y.shape) == 2:
+            if self.y.shape[0] == 1:                
+                y = self.y[0]
+                x = self.x[0]
+            else:
+                yy = np.transpose(self.y)
+                y = yy[i]
+
+        try:
+            fit = self.fit[0]
+        except:
+            pass
+        
+        # Original code
+        # x = self.x        
+        # yy = np.transpose(self.y)
+
+            
+
+        # style
+        brush = pyqtgraph.mkBrush(color=self.get_style('plot.color', i))
+        symbol = self.get_style('plot.symbol', i)
+        size = self.get_style('plot.size', i)
+        pen = pyqtgraph.mkPen(color=self.get_style('plot.pen_color', i), width=self.get_style('plot.pen_width'))
+        
         # don't draw if all values are nan
         if not np.isnan(y).all():
-            # style
-            brush = pyqtgraph.mkBrush(color=self.get_style('plot.color', i))
-            symbol = self.get_style('plot.symbol', i)
-            size = self.get_style('plot.size', i)
-            pen = pyqtgraph.mkPen(color=self.get_style('plot.pen_color', i), width=self.get_style('plot.pen_width'))
-
             # plot
             self.plot(x, y, pen=pen, symbol=symbol, size=size, symbolBrush=brush)
+        
+        # EP THIS CAUSES EXCEPTIONS
+        # try:            
+        #     # If fit needs to be plot, add --fit reference in applet and then enable the following uncommented
+        #     if not np.isnan(fit).all():
+        #         pen = pyqtgraph.mkPen(color=self.get_style('plot.pen2_color', 1), width=self.get_style('plot.pen_width'))
+        #         #self.plot(x, np.polyval(fit, x), pen=pen, symbol=symbol, size=size, symbolBrush=brush)
+        # except Exception as e:
+        #     print('Exception', e)
+        #     pass
+
 
 def main():
     applet = SimpleApplet(XYPlot)

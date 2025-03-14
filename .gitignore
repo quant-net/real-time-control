@@ -4,6 +4,7 @@ exp/last_rid.pyon
 exp/device_db.py
 exp/dataset_db.mdb
 exp/dataset_db.mdb-lock
+*.h5
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

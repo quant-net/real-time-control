@@ -3,17 +3,22 @@ from core.scan import Scan
 from artiq.experiment import NumberValue, StringValue, EnumerationValue, parallel, kernel
 from artiq.language.units import * 
 from subsequences.pmt_counter import PmtCounter
-from subsequences.doppler_cooling import DopplerCooling
+from subsequences.sp_excitation import SPExcitation
 from datasets.test_model import TestModel
 
 import numpy as np
 
-
 class StateReadout(Scan): 
+
+    @reimplement
+    def exp_sequences(self):
+        self.register_sequence(PmtCounter(self))
+        self.register_sequence(SPExcitation(self))
+
     @reimplement
     def exp_parameters(self):
         self.pm.register_parameter('readout_duration', 
-                                   NumberValue(default=1e-3, unit='us'))
+                                   NumberValue(default=1e-3, unit='ms'))
         self.pm.register_parameter('additional_repump_duration', 
                                    NumberValue(default=5e-6, unit='us'))
         self.pm.register_parameter('readout_threshold', 
@@ -28,29 +33,26 @@ class StateReadout(Scan):
         self.pm.register_parameter('exp_per_point', 
                                    NumberValue(default=100, type="int",
                                                precision=0, scale=1,
-                                               step=1, min=1))
-        
-        self.root.n_shots = self.exp_per_point 
+                                               step=1, min=1)) 
         
         self.pm.register_dds_defaults('dds_397')
         self.pm.register_dds_defaults('dds_866')
-        # self.pm.register_dds_defaults('dds_854')        
-        
-    @reimplement
-    def exp_sequences(self):
-        self.register_sequence(PmtCounter(self))
-        self.register_sequence(DopplerCooling(self))
+        self.pm.register_dds_defaults('dds_854')  
+
+        # The number of shots must be set here. 
+        self.root.n_shots = self.exp_per_point   
 
     @reimplement
     def exp_datasets(self, idx_scan_value, scan_value, readouts): 
         results = self._pmt_counts_analysis(readouts)
-        self._dataset.mutate_results(idx_scan_value, results)
-        self._dataset.mutate_counts(idx_scan_value, readouts)
-        self._dataset.mutate_plot(idx_scan_value, scan_value, results)
+
+        self.root.dataset.mutate_results(idx_scan_value, results)
+        self.root.dataset.mutate_counts(idx_scan_value, readouts)
+        self.root.dataset.mutate_plot(idx_scan_value, scan_value, results)
 
         # tell the current_scan applet to redraw itself
-        self._dataset.set('plots.trigger', 1, which='mirror')
-        self._dataset.set('plots.trigger', 0, which='mirror')
+        self.root.dataset.set('plots.trigger', 1, which='mirror')
+        self.root.dataset.set('plots.trigger', 0, which='mirror')
 
     @reimplement
     def exp_prepare(self): 
@@ -59,42 +61,37 @@ class StateReadout(Scan):
         x_label = getattr(self.root, 'x_label', '') 
         x_units = getattr(self.root, 'x_units', '') 
         x_scale = getattr(self.root, 'x_scale', 1) 
-        self.register_dataset(TestModel(self, 
-                                        namespace = f'{self.root.name}', 
-                                        mirror = True, 
-                                        broadcast = True, 
-                                        save = True, 
-                                        persist = True,  
-                                        enable_histograms = True,
-                                        x_label=x_label,
-                                        x_units=x_units,
-                                        x_scale=x_scale, 
-                                        y_label='Population', 
-                                        y_units='', 
-                                        plot_title=f'{self.root.name}'))
+        self.dataset_model = TestModel(self, 
+                                       namespace=f'{self.root.name}', 
+                                       mirror=True, 
+                                       broadcast=True, 
+                                       save=True, 
+                                       persist=True,                                       
+                                       enable_histograms=True,
+                                       enable_fit=True,
+                                       x_label=x_label,
+                                       x_units=x_units,
+                                       x_scale=x_scale, 
+                                       y_label='Population', 
+                                       y_units='', 
+                                       plot_title=f'{self.root.name}')
+        self.register_dataset(self.dataset_model)
 
-        # Assign parameters
-        total_duration = self.readout_duration + self.additional_repump_duration
-        
-        self.DopplerCooling.duration = self.readout_duration
-        self.DopplerCooling.repumper_duration = total_duration
-        self.DopplerCooling.freq_397 = self.freq_397
-        self.DopplerCooling.freq_866 = self.freq_866
-        self.DopplerCooling.att_397 = self.att_397
-        self.DopplerCooling.att_866 = self.att_866
-
+        # Assign values to not-scannable parameters 
+        self.SPExcitation.duration = self.readout_duration
+        self.SPExcitation.RepumpD.duration = self.readout_duration + self.additional_repump_duration
+        self.SPExcitation.RepumpD.att_866 = self.att_866
+        self.SPExcitation.RepumpD.freq_866 = self.freq_866
+        self.SPExcitation.RepumpD.att_854 = self.att_854
+        self.SPExcitation.RepumpD.freq_854 = self.freq_854
+        self.SPExcitation.att_397 = self.att_397
+        self.SPExcitation.freq_397 = self.freq_397
         self.PmtCounter.readout_duration = self.readout_duration
 
-        # print('doppler_cooling')
-        # print(self.DopplerCooling.att_397)
-        # print(self.DopplerCooling.att_866)
-        # print(self.DopplerCooling.freq_397)
-        # print(self.DopplerCooling.freq_866)
-
     @kernel
-    def sequence(self, idx_scan_value, scan_value, idx_shot):
-        with parallel: 
-            self.DopplerCooling.sequence()
+    def sequence(self, idx_scan_value, scan_value, idx_shot):     
+        with parallel:
+            self.SPExcitation.sequence()
             counts = self.PmtCounter.sequence()
         return counts
     
@@ -145,3 +142,30 @@ class StateReadout(Scan):
             excited_percentage = [total_counts]
         
         return excited_percentage
+    
+
+
+
+
+        # @reimplement
+    # def exp_analyze(self):
+    #     print('Analyze')
+    #     #print:----------------------------------------> results current_scan.results RabiFlopping.stats.results
+    #     #print('@@' , self.dataset_model.get_dataset('current_scan.results'))
+    #     #print('@@' , self.dataset_model.get_dataset('RabiFlopping.stats.results'))
+    #     #print('@@' , self.dataset_model.get_dataset('current_scan.scan_values'))
+    #     x = np.ones(5)
+    #     y = np.ones(5)
+    #     args = {}
+    #     args.update(x=x, y=y)
+    #     self.dataset_model.fit_data('linear', args)
+        
+        
+    #     #print(self.root.get_dataset())
+
+    #     # YWC: Return status here
+
+    #     # self._dataset.set(f'run_status', 0, which='mirror')
+    #     # self.logger.error(f'!!{self.root.__class__.__name__}')
+    #     self.dataset_model.set('run_status', True)
+    #     # self.dataset_model.mutate_dataset(f'{self.root.__class__.__name__}.run_status', 0, True)

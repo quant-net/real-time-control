@@ -51,7 +51,7 @@ class Ramsey(Scan, Experiment):
     def run_before_scan_value(self, idx_scan_value, scan_value):
         delay(30.) 
 
-    @kernel 
+    @kernel
     def sequence(self, idx_scan_value, scan_value, idx_shot):
         self.TurnOffAll.sequence()
         self.StatePreparation.sequence()

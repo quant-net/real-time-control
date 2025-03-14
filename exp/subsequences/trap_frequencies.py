@@ -9,7 +9,7 @@ class TrapFrequencies(ExperimentInterface):
         self.pm.register_parameter('RF_frequency', 
                               NumberValue(43e6, 'MHz'))
         self.pm.register_parameter('axial_frequency', 
-                                NumberValue(1e6, 'MHz'))
+                              NumberValue(1e6, 'MHz'))
         self.pm.register_parameter('radial_1_frequency', 
                               NumberValue(1e6, 'MHz'))
         self.pm.register_parameter('radial_2_frequency', 
@@ -19,7 +19,7 @@ class TrapFrequencies(ExperimentInterface):
     def register_trap_sideband(pm): 
         pm.register_parameter('sideband', 
                               EnumerationValue([
-                                  'radiofrequency', 
+                                  'RF_frequency', 
                                   'axial',
                                   'radial_1',
                                   'radial_2'

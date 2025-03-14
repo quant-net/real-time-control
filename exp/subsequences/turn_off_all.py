@@ -12,7 +12,10 @@ class TurnOffAll(ExperimentInterface):
 
     @kernel
     def sequence(self):  
-        with parallel:
+        
+        # EP This is sequential and not parallel because all these DDSs are on the same board, and two commands cannot be sent to the same board at the same time
+        # with parallel: 
+        with sequential: 
             with sequential:
                 self.root.dds_397.set(0.0)
                 self.root.dds_397.sw.off()
@@ -25,8 +28,9 @@ class TurnOffAll(ExperimentInterface):
             with sequential:
                 self.root.dds_854.set(0.0)
                 self.root.dds_854.sw.off()
+            
             # For testing:
-            delay(5*us)
+            # delay(5*us)
         
             
             

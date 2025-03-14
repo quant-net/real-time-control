@@ -1,4 +1,4 @@
-from core.experiment_interface import ExperimentInterface
+from core.experiment_interface import ExperimentInterface, reimplement
 from artiq.language.scan import Scannable, RangeScan, NoScan
 from artiq.experiment import portable, kernel, rpc
 from subsequences.ion_storage import IonStorage
@@ -9,6 +9,7 @@ from artiq.language.units import *
 
 class Scan(ExperimentInterface):
     enable_mutating = True
+    enable_local_dataset = False
     enable_timing = True
     enable_turn_off_all = True 
     enable_ion_storage = True 
@@ -27,6 +28,8 @@ class Scan(ExperimentInterface):
         self.register_sequence(TurnOffAll(self))
 
     def exp_prepare(self): 
+        # TODO Not working with reimplement, doing this for now
+        super().exp_prepare()
         self.logger.info('preparing scan')
 
         # Load scannables only if it's the top most experiment 
@@ -49,12 +52,17 @@ class Scan(ExperimentInterface):
             self._is_prepared = False
             return 
 
+        print('in prepare: n_shots', self.n_shots)
+
         # Create a local 1d array where to save counts for a single scan value. 
         self._single_scan_value_data = np.zeros(self.n_shots, dtype=np.int32)
         self.logger.info('created local data storage for single scan value')
 
+        # # Create an empty local dataset to store the scan results.
+        # if self.enable_local_dataset: 
+        #     self._scan_data = {}
+
     def run(self):
-        print('Scan here')
         if not self._is_prepared:
             self.logger.warning('experiment not ready to run')
             return 
@@ -70,15 +78,14 @@ class Scan(ExperimentInterface):
 
         # Run the scan
         self.logger.info('running scan...')
-        print('Running scan')
-        print(self._idx_scan, self._n_scan_values, self.enable_timing, self.root.enable_ion_storage, self.root.enable_turn_off_all)
         self._run_scan_values()
-        print('Scan completed')
         self.logger.info('scan completed')
 
         # Callback
         self.logger.info('running run_after_scan()')
-        self.run_after_scan()        
+        self.run_after_scan()
+
+        self.logger.info('experiment completed')        
 
     @kernel
     def _run_scan_values(self):
@@ -86,6 +93,10 @@ class Scan(ExperimentInterface):
         scan_values = self.scan_values
         n_shots = self.n_shots
  
+        print('n_scan_values', n_scan_values)
+        print('scan_values', scan_values)
+        print('n_shots', n_shots)
+
         self.core.reset()
 
         # Callbacks    
@@ -96,52 +107,53 @@ class Scan(ExperimentInterface):
             self._timeit('compile')
 
         while self._idx_scan < n_scan_values:                 
-            current_scan_value = scan_values[self._idx_scan]                
+            current_scan_value = scan_values[self._idx_scan]        
             self._run_single_scan_value(current_scan_value, n_shots)
             self._idx_scan += 1
         self._idx_scan = 0
         
         # Return to ion storage situation 
         if self.root.enable_ion_storage:
-            # TODO 
             self.core.break_realtime()
-            self.IonStorage.sequence()
             self.TurnOffAll.sequence()
+            self.IonStorage.sequence()
 
     @kernel
     def _run_single_scan_value(self, scan_value, n_shots): 
         # Callbacks 
-        self.set_devices_before_scan_value(self._idx_scan, scan_value)
         self.run_before_scan_value(self._idx_scan, scan_value)
 
         # n_shots loop of sequence()
-        counts = np.int32(0)
         for n in range(n_shots): 
 
             # Break realtime before running the sequence 
             self.core.break_realtime()
 
+            # Callback
+            self.run_before_shot(self._idx_scan, scan_value, n)
+
             # Turn everything off 
             if self.root.enable_turn_off_all: 
                 self.TurnOffAll.sequence()                
 
-            # Callback
-            self.run_before_shot(self._idx_scan, scan_value, n)
-
             # Run the experiment described by sequence()
             count = self.sequence(self._idx_scan, scan_value, n)
-            self._single_scan_value_data[n] = count    
+            self._single_scan_value_data[n] = count
 
             # Callback
             self.run_after_shot(self._idx_scan, scan_value, n)
 
+        # Callback 
+        self.run_after_scan_value(self._idx_scan, scan_value)
+
         # rpc to host to mutate dataset. Callback function 
         if self.enable_mutating: 
             self._call_exp_datasets_rpc(self._idx_scan, scan_value, self._single_scan_value_data)
-        
-        # Callback 
-        self.run_after_scan_value(self._idx_scan, scan_value)
-            
+
+        # # save scan data in a local database (dict)
+        # if self.enable_local_dataset: 
+        #     self._scan_data[scan_value] = self._single_scan_value_data
+
     def _load_scan_values(self): 
         if len(self._scannable) == 0: 
             self.logger.warning('no scannable parameter defined')
@@ -195,15 +207,6 @@ class Scan(ExperimentInterface):
     @portable
     def run_before_scan_value(self, idx_scan_value, scan_value):
         ''' Callback Function
-        Runs during the scan loop at the start of each scan value.
-        '''
-        pass 
-        
-    @portable
-    def set_devices_before_scan_value(self, idx_scan_value, scan_value):
-        ''' Callback Function
-        Set device values (e.g. DDS frequencies) at the start of a scan value
-        before the measure() method is repeated in loop.
         Runs during the scan loop at the start of each scan value.
         '''
         pass 

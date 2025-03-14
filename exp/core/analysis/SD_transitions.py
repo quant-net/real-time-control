@@ -116,11 +116,11 @@ class sdTransitions(object):
 
 
 class fitter(object):
-    
+    # Extrapolation to be done here
     order = 1
     
     def fit(self, x, y):
-        '''given two inputs x and y returns a polynomail fit'''
+        '''given two inputs x and y returns a polynomial fit'''
         #if the length of inputs is not sufficient, will avoid erros by decreasing the order of fitting
         #returns highest order as first element
         fit_order = min(self.order, x.size - 1)
@@ -129,7 +129,9 @@ class fitter(object):
         ans[(self.order - fit_order):] = fit
         return ans
     
-    def evaluate(self, x, fit):
+    def evaluate(self, fit, x):
+        # x: time
+        # fit: tuple 
         return numpy.polyval(fit, x)
 
 

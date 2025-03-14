@@ -1,65 +1,77 @@
+from core.analysis.SD_transitions import sdTransitions, fitter
 from datasets.model import Model
 from datasets.hist_model import HistModel
-import numpy as np
+
+from core.carrier_config import Carrier
 from math import *
+
+
 import logging
+import numpy as np
+import time
 
 
-class ScanModel(Model):
+class SDTrackerModel(Model): 
     # datasets
-    namespace = ""                     #: Dataset key under which all datasets are created
-    mirror_namespace = 'current_scan'  #: Dataset key under which all datasets are mirrored -- datasets under this key are plotted by the current scan applet
-    broadcast = True                  #: If True all datasets besides the main fit dataset are broadcast when created
-    persist = True                    #: If True all datasets besides the main fit dataset are persisted
-    save = True                        #: If True all datasets besides the main fit dataset are save to the hdf5 file
+    namespace = 'SD_Tracker'           #: Dataset key under which all datasets are created
+    broadcast = True                   #: If True all datasets are broadcast when created
+    persist = True                     #: If True all datasets are persisted
+    save = True                        #: If True all datasets are save to the hdf5 file
 
     # settings
-    mirror = True                #: If False datasets will not be mirrored to the mirror_namespace
-    enable_histograms = True     #: If True, histogram data is generated for plotting by the current scan histogram applet -- this applet displays a histogram of the data collected at each scan point
-    aggregate_histogram = True   #: If True, histogram data is generated for plotting by the current scan aggregate histogram applet -- this applet displays a histogram of all data collected, aggregated over all scan points
-
-    # histogram configuration
-    bin_start = 0
-    bin_end = 'auto'
+    mirror = False                #: If False datasets will not be mirrored to the mirror_namespace
+    enable_histograms = False     #: If True, histogram data is generated for plotting by the current scan histogram applet -- this applet displays a histogram of the data collected at each scan point
+    enable_fit = False
 
     # plot format configuration
-    x_label = 'x_label'
+    x_label = 'time'
     y_label = 'y_label'
     x_scale = 1
     y_scale = 1
     x_units = 'x_units'
     y_units = 'y_units'
-    plot_title = 'plot_title'
-    n_bins = 50
-    
+    plot_title = 'Drift tracker plot'
 
-    counts = None 
+    # def __init__(self, *kwargs):
+    #     self.sd_transitions = sdTransitions()
+    #     self.fitter = fitter()
+    #     self.t_measure_line_center = np.array([])
+    #     self.line_center = np.array([])
+    #     self.t_measure_B = np.array([])
+    #     self.B_field = np.array([])
+    #     self.carriers = Carrier.carrier_cache
 
     def build(self, bind=True, **kwargs):
-        self.stat_model = Model(self,
-                                bind=False,
-                                mirror=self.mirror,
-                                mirror_namespace=self.mirror_namespace,
-                                broadcast=self.broadcast,
-                                persist=self.persist,
-                                save=self.save)
 
-        if self.enable_histograms:
-            self.hist_model = HistModel(self,
-                                        bind=False,
-                                        discrete=True,
-                                        aggregate=True,
-                                        mirror=self.mirror,                                    
-                                        broadcast=self.broadcast,
-                                        persist=self.persist,
-                                        save=self.save)
+        self.sd_transitions = sdTransitions()
+        # self.fitter = fitter()
+        self.t_measure_line_center = np.array([])
+        self.line_center = np.array([])
+        self.t_measure_B = np.array([])
+        self.B_field = np.array([])
+        # self.carriers = Carrier.carrier_cache
+        # self.model = Model(self, 
+        #                        namespace='drift_tracker', 
+        #                        mirror=False, 
+        #                        broadcast=True, 
+        #                        save=True, 
+        #                        enable_fit=False,
+        #                        enable_statistics = False, 
+        #                        enable_histograms = False)
+        print('initialize SD tracking model')
+        
+        
+        # try:
+        #     freq = self.get('center_frequencies')
 
-        # create a logger
-        self._logger = logging.getLogger('scan')
-
-        # bind the scan model and its child models to their namespaces
-        super().build(bind, **kwargs)
-
+        #     print('center_frequencies:', freq)
+        # except Exception:
+        #     print('here', Exception)
+        #     self.set('center_frequencies', [])
+        #     self.set('B_field', self.B_field)
+            
+        # create child datasets
+      
     def bind(self):
         """Bind the scan model to it's namespace and additional sub-spaces for fits, stats, hists, and defaults."""
 
@@ -79,67 +91,95 @@ class ScanModel(Model):
         # self.defaults_model.bind()
 
     def attach(self, scan):        
-        self._scan = scan
-        n_bins = getattr(self._scan, 'n_bins', self.n_bins)
-        n_shots = getattr(self._scan, 'n_shots', 0)
-        print("Shots", n_shots)
-        self.n_shots = self.stat_model.n_shots = n_shots
-        print("Shots", self.stat_model.n_shots)
+        print('attached')
+    
+    def store(self, fit):
+        ...
 
-        self.n_bins = self.stat_model.n_bins = n_bins
-        self.bins = self.stat_model.bins = np.linspace(-0.5, self.n_bins - 0.5, self.n_bins + 1)
-        if self.enable_histograms:
-            if self.bin_end == 'auto' or self.bin_end is None:
-                bin_end = self.n_bins - 1
-            else:
-                bin_end = self.bin_end
-            self.hist_model.init_bins(bin_start=self.bin_start, bin_end=bin_end, nbins=self.n_bins)
-
-    def init_datasets(self, scan_values, n_results):
+    # YWC: Revise after plot is fixed
+    def init_datasets(self, n_results):
         """Initializes all datasets pertaining to scans.  
         This method is called by the scan during the initialization stage.
         shape and plot_shape are np.int32 values.  
-        """
-        shape = np.array([len(scan_values)])
-        shape = list(shape)
-        self.plot_shape = shape+[n_results]
-        print("N_results", n_results)
-        # set experiment rid
-        if not(hasattr(self._scan, 'scheduler')):
-            raise NotImplementedError('The scan has no scheduler attribute.'
-                                      'Did you forget to call super().build()?')
+        """                
+
+        print('initialize SD datasets')
+        shape = np.array([n_results])
+
+        self.x_shape = np.array(list(range(0, len(self.t_measure_line_center))))
+        self.plot_shape = list(self.x_shape)+[1]
+
+        if not self.exists('center_frequencies'):            
+            try:
+                for name in ('center_frequencies', 'B_field', 'T_measure'):
+                    self.init(name, shape=shape, varname=name, fill_value=0, dtype=np.float32, broadcast=True)
+
+                
+                self.init_plots()
+            except:
+                pass
+        if not self.exists('fit'):
+            try:
+                self.init('fit', np.array([0,0]), broadcast=True)
+            except:
+                pass
+            
         
-        self.set('rid', self._scan.scheduler.rid)
+        # shape = np.array([1])
+        # self.plot_shape = shape+[n_results]
+        
+        # self.x_values = np.arange(0, n_results, 1, dtype=np.float32)
 
-        # don't draw plots while initializing
-        self.set('plots.trigger', 0)
+        # self.x_shape = np.array([1])
+        # self.plot_shape = list(self.x_shape)+[n_results]
+        #self.x_values =
+        # #if isinstance(self.x_values, np.int32): 
+        # self.x_values = np.arange(0, self.t_measure_line_center, 1, dtype=np.int32)
 
-        # initialize scan points
-        self.stat_model.set('scan_values', scan_values)
-        self.stat_model.scan_values = scan_values
+        
 
-        # initialize plots
-        self.init_plots()
+        # print("N_results", n_results)
+        # # set experiment rid
+        # if not(hasattr(self._scan, 'scheduler')):
+        #     raise NotImplementedError('The scan has no scheduler attribute.'
+        #                               'Did you forget to call super().build()?')
+        
+        
+        
 
-        # initialize stats
-        print("Shots", self.n_shots)
-        self.stat_model.init('counts', shape=shape + [n_results], fill_value=0, dtype=np.int32)
-        self.stat_model.init('results', shape=shape + [n_results], varname='results')
-        self.stat_model.init('errors', shape=shape + [n_results])
-        if self.enable_histograms:
-            self.stat_model.write('n_bins')
-            self.stat_model.write('bins')
-            self.stat_model.init('hist', shape=shape + [self.n_bins], varname='hist', fill_value=0, dtype=np.int32)
-            self.hist_model.init_datasets(broadcast=self.broadcast, persist=self.persist, save=self.save)
+        # # don't draw plots while initializing
+        # self.set('plots.trigger', 0)
+
+        # # initialize scan points
+        # self.stat_model.set('scan_values', scan_values)
+        # self.stat_model.scan_values = scan_values
+
+        # # initialize plots
+
+            
+
+        # # initialize stats
+        # print("Shots", self.n_shots)
+        # self.stat_model.init('counts', shape=shape + [n_results], fill_value=0, dtype=np.int32)
+        # self.stat_model.init('results', shape=shape + [n_results], varname='results')
+        # self.stat_model.init('errors', shape=shape + [n_results])
+        # if self.enable_histograms:
+        #     self.stat_model.write('n_bins')
+        #     self.stat_model.write('bins')
+        #     self.stat_model.init('hist', shape=shape + [self.n_bins], varname='hist', fill_value=0, dtype=np.int32)
+        #     self.hist_model.init_datasets(broadcast=self.broadcast, persist=self.persist, save=self.save)
 
     def init_plots(self):
+        _a = np.array(list(range(100)))
+        # print('Shape', _a.shape)
+        # _a.transpose()
         """Initialize the plot datasets.
         :param dimension: 0 for initializing dimension 0 plots, 1 for initializing dimension 1 plots"""
-
-        # data
-        self.init('plots.x', self.plot_shape, varname='x', init_local=True)
-        self.init('plots.y', self.plot_shape, varname='y', init_local=True)
-        self.init('plots.y2', self.plot_shape, varname='y', init_local=True)
+        # self.init('plots.x', self.x_shape, init_local=False, fill_value=0)
+        # self.init('plots.y', self.plot_shape, init_local=False)
+        self.init('plots.x', list(_a.shape), varname='x', init_local=True, fill_value=0)
+        self.init('plots.y', list(_a.shape)+[1], varname='y', init_local=True)
+        self.init('plots.fit', list(np.array([0, 0]))+[1], varname='y', init_local=True)
         self.init('plots.error', self.plot_shape, init_local=False)
 
         # labels, etc.
@@ -150,7 +190,7 @@ class ScanModel(Model):
         self.set('plots.y_scale', self.y_scale)
         self.set('plots.x_units', self.x_units)
         self.set('plots.y_units', self.y_units)
-
+        self.set('plots.trigger', 1)
     # def write_datasets(self):
     #     """Writes all internal values to their datasets.  This method is called by the scan when it is resuming from a
     #      pause to restore previous scan values to their datasets."""
@@ -180,7 +220,7 @@ class ScanModel(Model):
     #     self.stat_model.write('result', 'results')
     #     self.stat_model.write('error', 'errors')
 
-    #     if self.enable_histograms:
+    #     if self.enablesdTracker_histograms:
     #         self.stat_model.write('nbins')
     #         self.stat_model.write('bins')
     #         self.stat_model.write('hist')
@@ -226,27 +266,60 @@ class ScanModel(Model):
             # mutate the local hist array
             self.stat_model.hist[idx_scan_value] = self.hist_model.bins
 
-    def mutate_datasets(self, idx_scan_value, scan_value, results):
-        # mutate the dataset containing the scan point values
-        self.mutate_scan_values(idx_scan_value, scan_value)
+    def mutate_datasets(self, idx_value, scan_value):
+        pass
+        #self.mutate('B_field', idx_value, scan_value, update_local=False)
+        # # mutate the dataset containing the scan point values
+        # self.mutate_scan_values(idx_scan_value, scan_value)
         
-        # Mutate results 
-        self.mutate_results(idx_scan_value, results)
+        # # Mutate results 
+        # self.mutate_results(idx_scan_value, results)
         #self.mutate_errors(idx_scan_value, error)
 
-    def mutate_plot(self, idx_scan_value, x, y, error=None):
+    def mutate_plot(self, idx_scan_value, x, y, is_remove=False):
         """ Mutate the plots.x and plots.y datasets.  
         """
-        which = 'both'
+        which = 'both' 
         if self.broadcast is False:
             which = 'mirror'
 
         i = idx_scan_value
-        # TODO: check why x is a matrix and y is a matrix
-        self.mutate('plots.x', i, x, varname='x', which=which)
-        self.mutate('plots.y', i, y, varname='y', which=which)
-        if error is not None:
-            self.mutate('plots.error', i, error, which=which, update_local=False)
+
+        if is_remove:
+            remove_index = idx_scan_value                                        
+            x_dataset = self.get_dataset(f'{self.namespace}.plots.x')
+            y_dataset = self.get_dataset(f'{self.namespace}.plots.y')            
+                        
+            x_dataset[remove_index:-1] = x_dataset[remove_index+1:]
+            x_dataset[-1] = np.nan
+            
+            y_dataset[remove_index:-1] = y_dataset[remove_index+1:]
+            y_dataset[-1] = np.nan
+                    
+            self.set('plots.x', x_dataset)
+            self.set('plots.y', y_dataset)
+            return
+
+        # TODO: check why x is a matrix and y is a matrix                
+        try:
+            self.mutate('plots.x', i, x, varname='x', which=which, update_local=False)
+            self.mutate('plots.y', i, y, varname='y', which=which, update_local=False)            
+        except Exception as e:
+
+            # This stuff is necessary. If a dataset is not owned by the current experiment,
+            # the mutate dataset will fail. We need to get the dataset, modify and reset.
+
+            for plot_value, plot_param in zip((x, y), ('x', 'y')):
+                print(plot_value, plot_param)
+                _dataset = self.get_dataset(f'{self.namespace}.plots.{plot_param}')
+                _dataset[i] = plot_value
+                self.set(f'plots.{plot_param}', _dataset)
+                print(_dataset.shape)
+        
+        self.set('plots.fit', self.get_dataset(f'{self.namespace}.fit'))
+            
+        # if error is not None:
+        #     self.mutate('plots.error', i, error, which=which, update_local=False)
 
     def get_plot_data(self, mirror):
         """Returns the plots.x and plots.y datasets (always dimension 0)

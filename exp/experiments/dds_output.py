@@ -15,7 +15,7 @@ class DdsOutput(ExperimentInterface, EnvExperiment):
     def exp_parameters(self):
         for laser in self.laser_name:
             self.pm.register_dds_defaults('dds_'+laser)
-            self.pm.register_parameter('on_off_'+laser, on_off)
+            self.pm.register_parameter('on_off_'+laser, BooleanValue(default=False))
 
     @kernel
     def sequence(self):
@@ -25,7 +25,7 @@ class DdsOutput(ExperimentInterface, EnvExperiment):
         # TODO: set_frequency does not work as intended
         # But set(...) changes a lot of things, perhaps
         # better to set each parameter separately
-
+    
         self.dds_866.set(self.freq_866) 
         self.dds_866.set_att(self.att_866)
         if(self.on_off_866): 

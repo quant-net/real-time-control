@@ -25,6 +25,7 @@ class RabiFlopping(Scan, Experiment):
         self.pm.register_parameter('order', NumberValue(0, type='int', precision=0, 
                                                         scale=1, step=1))
         self.pm.register_parameter('att_729', NumberValue(0, 'dB'))
+        #self.pm.db.save_registered_parameters(self)
         
         RabiExcitation.register_729_carrier(self.pm)
         TrapFrequencies.register_trap_sideband(self.pm)
@@ -40,6 +41,10 @@ class RabiFlopping(Scan, Experiment):
         self.RabiExcitation.sideband = self.sideband
         self.RabiExcitation.order = self.order 
         self.RabiExcitation.att_729 = self.att_729
+
+    @reimplement
+    def exp_analyze(self):
+        print('here')
 
     @kernel 
     def sequence(self, idx_scan_value, scan_value, idx_shot): 

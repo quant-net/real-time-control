@@ -10,7 +10,6 @@ class PmtCounter(ExperimentInterface):
     @reimplement
     def exp_parameters(self):
         self.pm.register_parameter('readout_duration', 0.0)
-        #self.pm.db.save_registered_parameters()
 
     @kernel
     def sequence(self):

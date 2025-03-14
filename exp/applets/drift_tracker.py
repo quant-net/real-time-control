@@ -50,6 +50,10 @@ class DriftTracker(QMainWindow):
         layout.addWidget(self.mpl_toolbar)
         layout.addWidget(self.drift_canvas)
         return layout
+    
+    def data_changed(self, data, metadata, persist, mod_buffer):                    
+        super().data_changed(data, metadata, persist, mod_buffer)
+        self.clean()   
 
 def main():
     applet = DriftTracker

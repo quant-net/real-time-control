@@ -1,0 +1,7 @@
+- Weird Error printed at the end of a spectrum sequence, saying 'Spectrum:completed' 
+
+- Sequence TrapIons isn't really useful atm... 
+
+- Differential mode? 
+
+- Check how to save parameters and how to automatically set 

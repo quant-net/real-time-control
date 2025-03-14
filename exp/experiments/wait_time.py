@@ -18,7 +18,7 @@ class WaitTime(ExperimentInterface, EnvExperiment):
     def sequence(self):
         self.core.break_realtime()     
 
-        self.root.dds_854.set_att(30)
+        self.root.dds_854.set_att(30*dB)
         self.root.dds_854.set(80e6)
 
         self.root.dds_854.sw.pulse(self.wait_time)

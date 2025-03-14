@@ -90,7 +90,7 @@ class Plot(pyqtgraph.PlotWidget):
         dataset doesn't exist.
         """
         if isinstance(key, list):
-            for k in key:
+            for k in key:                
                 self._load(data, k, default)
             return
 

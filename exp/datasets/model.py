@@ -140,14 +140,14 @@ class Model(HasEnvironment):
             setattr(self, varname, value)
 
         # set the dataset
-        print(key, value, which, broadcast, persist, save)
+        # print('Dataset print', key, value, which, broadcast, persist, save)
         self.set(key, value, which, broadcast, persist, save)
 
     def load(self, key, varname=None, default=NoDefault, mirror=False, archive=True):
         """Assign the value stored in a dataset to an attribute of the model.
         :param key: The dataset's key.
         :param varname: The name of the model attribute.  Defaults to the value of the key argument.
-        :param default: Default value to use if the datset doesn't exist.
+        :param default: Default value to use if the dataset doesn't exist.
         :param mirror: Set to True to load the value of the datset stored under the mirror namespace instead.
         :param archive: Set to True to archive the dataset value to the hdf5 file for the current experiment.
         """
@@ -218,6 +218,7 @@ class Model(HasEnvironment):
             self.set_dataset(self.key(key), value, broadcast=broadcast, persist=persist, archive=save)
 
         # set the mirror dataset
+        # print('---------------------------------------->', key, self.key(key, mirror=True), self.key(key))
         if mirror or (self.mirror and (which in ['both', 'mirror'])):
             self.set_dataset(self.key(key, mirror=True), value, broadcast=True, persist=True, archive=True)
 
@@ -267,7 +268,8 @@ class Model(HasEnvironment):
          both the model namespace and mirror namespace, set to 'main' to mutate only the dataset under the model
          namespace, set to 'mirror' to set only the dataset under the mirror namespace.
         """
-
+        # print(self.key(key), i, value)
+        # print('mutate', key, self.key, i, value)
         if update_local:
             if varname is None:
                 varname = key
