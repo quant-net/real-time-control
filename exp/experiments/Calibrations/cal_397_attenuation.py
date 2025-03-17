@@ -18,7 +18,7 @@ class Cal397AttenuationSinglePoint(ExperimentInterface):
     def exp_prepare(self):
         # Override parameters 
         self.StateReadout.readout_mode = 'pmt_total_counts'
-        self.StateReadout.readout_duration = 100*ms 
+        self.StateReadout.readout_duration = 100.0*ms 
         self.StateReadout.exp_per_point = 1
 
         self.photon_counts = 0
@@ -39,7 +39,7 @@ class Cal397AttenuationSinglePointNoRepumpers(ExperimentInterface):
     def exp_prepare(self):
         # Override parameters 
         self.StateReadout.readout_mode = 'pmt_total_counts'
-        self.StateReadout.readout_duration = 100*ms 
+        self.StateReadout.readout_duration = 100.0*ms 
         self.StateReadout.exp_per_point = 1
 
         self.photon_counts = 0
@@ -62,7 +62,7 @@ class Cal397Att(Scan, Experiment):
     @reimplement
     def exp_parameters(self):
         self.register_scan_parameter('att_397', 0, 'dB',
-                                     30, 10, 20)
+                                     30, 18, 25)
         
     @reimplement
     def exp_prepare(self):

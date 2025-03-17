@@ -25,7 +25,7 @@ class Cal397Freq(Scan, Experiment):
 
         # Override parameters 
         self.StateReadout.readout_mode = 'pmt_total_counts'
-        self.StateReadout.readout_duration = 100*ms 
+        self.StateReadout.readout_duration = 100.0*ms 
         self.StateReadout.exp_per_point = 1
 
     @kernel 
