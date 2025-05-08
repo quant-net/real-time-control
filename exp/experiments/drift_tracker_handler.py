@@ -1,14 +1,12 @@
 from core.experiment_interface import ExperimentInterface, reimplement
 from experiments.carrier_config import Carrier
-from artiq.experiment import (
-    BooleanValue, Experiment, NumberValue, EnumerationValue,
-    kernel, delay)
+from artiq.experiment import BooleanValue, Experiment, NumberValue, EnumerationValue, kernel, delay
 from artiq.language.units import ms
 from artiq.language.core import now_mu
 
 from core.analysis.fit import DriftTrackerPolyFit
 from core.analysis.SD_transitions import fitter
-from datasets.sd_tracker_model import SDTrackerModel
+from datasets.new_sd_tracker_model import SDTrackerModel
 
 import numpy as np
 import time
@@ -33,7 +31,9 @@ class DriftTrackerHandler(ExperimentInterface, Experiment):
         if any(n not in self.model.sd_transitions.transitions() for n in (name1, name2)):
             raise Exception("Lines do not match known transitions")
         if name1 == name2:
-            raise Exception("Provided mealines = sdTracker.get_current_lines(extrapolated_center_frequency)surements must be of different lines")
+            raise Exception("Provided mealines = "
+                            "sdTracker.get_current_lines(extrapolated_center_frequency)"
+                            "measurements must be of different lines")
         B, freq = self.model.sd_transitions.energies_to_magnetic_field( ( (name1,freq1),(name2,freq2) ))
         return self.set_measurements_with_bfield_and_line_center(B, freq)
 
@@ -189,8 +189,8 @@ class DriftTrackerHandler(ExperimentInterface, Experiment):
         line_center_values = center_frequencies[:last_index]
 
         print('last', t_measure_values)
-
         print(len(t_measure_values), len(line_center_values))
+
         # Fit and store
         # Check: ignore initialization values
         print('Fitting with:', t_measure_values, line_center_values)
@@ -198,6 +198,7 @@ class DriftTrackerHandler(ExperimentInterface, Experiment):
         fit_values = fit_handler.function(t_measure_values, line_center_values)
         self.model.set('fit', fit_values)
         self.model.mutate_plot(insert_index, t_measure, freq)
+
 
     def evaluate_center_frequency(self):
         fit_handler = DriftTrackerPolyFit()
@@ -226,38 +227,13 @@ class DriftTrackerHandler(ExperimentInterface, Experiment):
         magnetic_field = B_field[last_index]
         center_frequency = self.evaluate_center_frequency()
 
-
         lines = {}
-
         carriers = self.model.sd_transitions.get_transition_energies(magnetic_field, center_frequency)
 
         for name, freq in carriers:
             lines[name] = freq
         print(lines)
         return lines
-
-
-
-        # lines = sdTracker.get_current_lines(extrapolated_center_frequency)
-
-        # carrier_cache = {'S+1/2D-3/2':'carrier_0',
-        #     'S-1/2D-5/2':'carrier_1',
-        #     'S+1/2D-1/2':'carrier_2',
-        #     'S-1/2D-3/2':'carrier_3',
-        #     'S+1/2D+1/2':'carrier_4',
-        #     'S-1/2D-1/2':'carrier_5',
-        #     'S+1/2D+3/2':'carrier_6',
-        #     'S-1/2D+1/2':'carrier_7',
-        #     'S+1/2D+5/2':'carrier_8',
-        #     'S-1/2D+3/2':'carrier_9'}
-
-        # for line in lines:
-        #     t, l = line
-        #     setattr(self,  carrier_cache[t], l)
-
-        # # DEBUG
-        # for n in range(9):
-        #     print(getattr(self, f'carrier_{n}', 0))
 
 
     def plot(self, sdTracker, moving_window_size):
@@ -280,12 +256,3 @@ class DriftTrackerHandler(ExperimentInterface, Experiment):
             if start_i in (len(sdTracker.t_measure_line_center),
                            len(sdTracker.line_center)):
                 break
-
-
-
-
-
-
-    @kernel
-    def sequence(self):
-        self.core.break_realtime()

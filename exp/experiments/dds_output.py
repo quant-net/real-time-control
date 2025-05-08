@@ -4,7 +4,7 @@ from core.parameter_defaults import *
 from artiq.language.units import *
 
 
-class DdsOutput(ExperimentInterface, EnvExperiment):
+class DDSOutput(ExperimentInterface, EnvExperiment):
     laser_name = ['729', '397', '866', '854']
 
     @reimplement
@@ -17,10 +17,6 @@ class DdsOutput(ExperimentInterface, EnvExperiment):
         for laser in self.laser_name:
             self.pm.register_dds_defaults('dds_'+laser)
             self.pm.register_parameter('on_off_'+laser, on_off)
-
-    @reimplement
-    def exp_analyze(self):
-        print('Analyze!')
 
     @kernel
     def sequence(self):

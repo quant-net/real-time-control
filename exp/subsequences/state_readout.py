@@ -86,7 +86,7 @@ class StateReadout(Scan):
         # Assign parameters
         self.SPExcitation.duration = self.readout_duration
         self.SPExcitation.repumper_extra_duration = \
-            self.additional_repump_duration
+             self.additional_repump_duration
 
         self.SPExcitation.att_397 = self.att_397
         self.SPExcitation.freq_397 = self.freq_397
@@ -102,6 +102,17 @@ class StateReadout(Scan):
 
     @kernel
     def sequence(self, idx_scan_value, scan_value, idx_shot):
+        self.core.break_realtime() # YWC needed to not have RTIO errors?
+        # tmp_397 = self.SPExcitation.freq_397
+        # tmp_att_397 = self.SPExcitation.att_397
+        # self.SPExcitation.freq_397 = 216.4326530612245 * MHz
+        # self.SPExcitation.att_397 = 17 * dB
+
+        # self.SPExcitation.sequence()  # doppler cooling required here maybe?
+        # delay (1 * us)
+        # self.SPExcitation.freq_397 = tmp_397
+        # self.SPExcitation.att_397 = tmp_att_397
+
         with parallel:
             self.SPExcitation.sequence()
             counts = self.PmtCounter.sequence()
@@ -124,7 +135,6 @@ class StateReadout(Scan):
                 excited_percentage = [
                     np.count_nonzero(readouts <= threshold_list[0])
                     / float(len(readouts))]
-
             else:
                 threshold_list = sorted(threshold_list)
                 binned = np.histogram(readouts, bins=[0]+threshold_list)[0]
@@ -157,8 +167,10 @@ class StateReadout(Scan):
             excitation = np.sum(np.array(excitation))
             excited_percentage = [excitation]
 
-        elif self.readout_mode == 'pmt_total_counts':
+        elif self.readout_mode.startswith('pmt_total_counts'):
             total_counts = np.sum([readouts[i] for i in range(len(readouts))])
             excited_percentage = [total_counts]
+            if self.readout_mode == 'pmt_total_counts_average':
+                excited_percentage = [total_counts / self.exp_per_point]
 
         return excited_percentage
