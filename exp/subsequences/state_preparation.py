@@ -38,6 +38,10 @@ class StatePreparation(ExperimentInterface):
         self.pm.register_dds_defaults('dds_854')
         self.pm.register_dds_defaults('dds_866')
 
+        # Experimental value:
+        # Not much gain after exceeding 6 cycles
+        self.n_axial_cooling_cycles = 6
+
     @reimplement
     def exp_prepare(self):
         # Assign values to not-scannable parameters
@@ -63,7 +67,7 @@ class StatePreparation(ExperimentInterface):
             self.OpticalPumping.sequence()
 
         if self.axial_cooling_enabled:
-            for n in range(6):
+            for n in range(self.n_axial_cooling_cycles):
                 self.SidebandCoolingAxial.sequence()
 
                 self.OpticalPumping.duration = 200.e-6
