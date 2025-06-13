@@ -3,11 +3,11 @@ from core.scan import Scan
 from artiq.experiment import Experiment, NumberValue, kernel, delay
 from artiq.language.units import ns
 from artiq.coredevice.ad9910 import PHASE_MODE_CONTINUOUS
+
+from datetime import datetime
 from subsequences.state_preparation import StatePreparation
 from subsequences.state_readout import StateReadout
 from subsequences.rabi_excitation import RabiExcitation
-
-from datetime import datetime
 
 import csv
 import os
