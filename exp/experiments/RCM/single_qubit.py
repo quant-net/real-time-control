@@ -1,3 +1,4 @@
+from core.carrier_config import Carrier
 from core.experiment_interface import ExperimentInterface, reimplement
 from core.scan import Scan
 from artiq.experiment import Experiment, NumberValue, kernel, delay
@@ -19,7 +20,7 @@ class RX(RabiExcitation):
     @reimplement
     def exp_prepare(self):
         # EP Remember to define duration and power when instanciating
-        self.carrier = 'S-1/2D-1/2'
+        self.carrier = Carrier.default_type
         self.sideband = ''
         self.order = 0
         self.freq_729_shift = 0.
