@@ -1,4 +1,4 @@
-from core.experiment_interface import ExperimentInterface, reimplement
+from core.experiment_interface import ExperimentInterface, override
 from artiq.experiment import NumberValue, parallel, kernel, delay
 from artiq.language.units import ns
 from subsequences.rabi_excitation import RabiExcitation
@@ -8,16 +8,16 @@ __author__ = 'Elia Perego, You-Wei Cheah'
 
 class SidebandCooling(ExperimentInterface):
 
-    @reimplement
+    @override
     def exp_devices(self):
         self.dm.register_device('dds_854')
         self.dm.register_device('dds_866')
 
-    @reimplement
+    @override
     def exp_sequences(self):
         self.register_sequence(RabiExcitation(self))
 
-    @reimplement
+    @override
     def exp_parameters(self):
         self.pm.register_parameter('sideband', 'axial')
         self.pm.register_parameter('att_729',
@@ -30,7 +30,7 @@ class SidebandCooling(ExperimentInterface):
         self.pm.register_dds_defaults('dds_854')
         self.pm.register_dds_defaults('dds_866')
 
-    @reimplement
+    @override
     def exp_prepare(self):
         # Assign values to Rabi Excitation
         self.RabiExcitation.carrier = 'S-1/2D-5/2'

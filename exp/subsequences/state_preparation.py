@@ -1,4 +1,4 @@
-from core.experiment_interface import ExperimentInterface, reimplement
+from core.experiment_interface import ExperimentInterface, override
 from artiq.experiment import BooleanValue, NumberValue, kernel
 from subsequences.optical_pumping import OpticalPumping
 from subsequences.doppler_cooling import DopplerCooling
@@ -10,7 +10,7 @@ __author__ = 'Elia Perego, You-Wei Cheah'
 
 class StatePreparation(ExperimentInterface):
 
-    @reimplement
+    @override
     def exp_sequences(self):
         self.register_sequence(RepumpD(self))
         self.register_sequence(DopplerCooling(self))
@@ -22,7 +22,7 @@ class StatePreparation(ExperimentInterface):
         self.register_sequence(
             SidebandCooling(self, alias='SidebandCoolingRadialTwo'))
 
-    @reimplement
+    @override
     def exp_parameters(self):
         self.pm.register_parameter('optical_pumping_enabled',
                                    BooleanValue(False))
@@ -42,7 +42,7 @@ class StatePreparation(ExperimentInterface):
         # Not much gain after exceeding 6 cycles
         self.n_axial_cooling_cycles = 6
 
-    @reimplement
+    @override
     def exp_prepare(self):
         # Assign values to not-scannable parameters
         self.RepumpD.duration_854 = self.repump_duration

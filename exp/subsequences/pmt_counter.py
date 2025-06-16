@@ -1,15 +1,15 @@
-from core.experiment_interface import reimplement, ExperimentInterface
+from core.experiment_interface import ExperimentInterface, override
 from artiq.experiment import kernel
 
 __author__ = 'Elia Perego, You-Wei Cheah'
 
 
 class PmtCounter(ExperimentInterface):
-    @reimplement
+    @override
     def exp_devices(self):
         self.dm.register_device('PMT')
 
-    @reimplement
+    @override
     def exp_parameters(self):
         self.pm.register_parameter('readout_duration', 0.0)
 

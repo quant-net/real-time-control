@@ -1,4 +1,4 @@
-from core.experiment_interface import ExperimentInterface, reimplement
+from core.experiment_interface import ExperimentInterface, override
 from core.sideband_config import Sideband
 from artiq.experiment import NumberValue, EnumerationValue
 
@@ -6,7 +6,7 @@ __author__ = 'Elia Perego, You-Wei Cheah'
 
 
 class TrapFrequencies(ExperimentInterface):
-    @reimplement
+    @override
     def exp_parameters(self):
         self.pm.register_parameter('RF_frequency',
                                    NumberValue(43e6, 'MHz'))

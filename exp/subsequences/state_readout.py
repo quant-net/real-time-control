@@ -1,4 +1,4 @@
-from core.experiment_interface import reimplement
+from core.experiment_interface import override
 from core.scan import Scan
 from artiq.experiment import (
     BooleanValue,
@@ -17,12 +17,12 @@ import numpy as np
 
 class StateReadout(Scan):
 
-    @reimplement
+    @override
     def exp_sequences(self):
         self.register_sequence(PmtCounter(self))
         self.register_sequence(SPExcitation(self))
 
-    @reimplement
+    @override
     def exp_parameters(self):
         self.pm.register_parameter('readout_duration',
                                    NumberValue(default=1e-3, unit='us'))
@@ -50,7 +50,7 @@ class StateReadout(Scan):
 
         self.root.n_shots = self.exp_per_point
 
-    @reimplement
+    @override
     def exp_datasets(self, idx_scan_value, scan_value, readouts):
         results = self._pmt_counts_analysis(readouts)
         self._dataset.mutate_results(idx_scan_value, results)
@@ -61,7 +61,7 @@ class StateReadout(Scan):
         self._dataset.set('plots.trigger', 1, which='mirror')
         self._dataset.set('plots.trigger', 0, which='mirror')
 
-    @reimplement
+    @override
     def exp_prepare(self):
         print(self.exp_per_point)
         # Register dataset

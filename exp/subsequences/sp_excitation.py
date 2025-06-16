@@ -1,4 +1,4 @@
-from core.experiment_interface import ExperimentInterface, reimplement
+from core.experiment_interface import ExperimentInterface, override
 from artiq.experiment import parallel, kernel, delay
 from artiq.language.units import ns
 
@@ -6,12 +6,12 @@ __author__ = 'Elia Perego, You-Wei Cheah'
 
 
 class SPExcitation(ExperimentInterface):
-    @reimplement
+    @override
     def exp_devices(self):
         self.dm.register_device('dds_397')
         self.dm.register_device('dds_866')
 
-    @reimplement
+    @override
     def exp_parameters(self):
         self.pm.register_dds_defaults('dds_397', on_gui=False)
         self.pm.register_dds_defaults('dds_866', on_gui=False)

@@ -1,5 +1,5 @@
 from artiq.experiment import parallel, kernel, sequential, delay
-from core.experiment_interface import ExperimentInterface, reimplement
+from core.experiment_interface import ExperimentInterface, override
 
 __author__ = 'Elia Perego, You-Wei Cheah'
 
@@ -7,7 +7,7 @@ __author__ = 'Elia Perego, You-Wei Cheah'
 class TurnOffAll(ExperimentInterface):
     laser_name = ['729', '397', '866', '854']
 
-    @reimplement
+    @override
     def exp_devices(self):
         for laser in self.laser_name:
             self.dm.register_device(f'dds_{laser}')

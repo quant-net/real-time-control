@@ -1,6 +1,6 @@
 from core.carrier_config import Carrier
 from core.sideband_config import Sideband
-from core.experiment_interface import ExperimentInterface, reimplement
+from core.experiment_interface import ExperimentInterface, override
 from artiq.coredevice.ad9910 import PHASE_MODE_ABSOLUTE
 from artiq.experiment import EnumerationValue, kernel, delay
 from artiq.language.units import ns
@@ -11,11 +11,11 @@ __author__ = 'Elia Perego, You-Wei Cheah'
 
 
 class RabiExcitation(ExperimentInterface):
-    @reimplement
+    @override
     def exp_devices(self):
         self.dm.register_device('dds_729')
 
-    @reimplement
+    @override
     def exp_parameters(self):
         self.pm.register_parameter('duration', 0.)
         self.pm.register_parameter('carrier', Carrier.default_type)
@@ -25,11 +25,11 @@ class RabiExcitation(ExperimentInterface):
         self.pm.register_parameter('phase_729', 0.)
         self.pm.register_dds_defaults('dds_729', on_gui=False)
 
-    @reimplement
+    @override
     def exp_sequences(self):
         self.register_sequence(TrapFrequencies(self))
 
-    @reimplement
+    @override
     def exp_prepare(self):
         try:
             self.set_729_freq()

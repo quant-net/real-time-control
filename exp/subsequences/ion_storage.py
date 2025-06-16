@@ -1,15 +1,15 @@
-from core.experiment_interface import ExperimentInterface, reimplement
+from core.experiment_interface import ExperimentInterface, override
 from artiq.experiment import BooleanValue, kernel, delay, us
 
 
 class IonStorage(ExperimentInterface):
-    @reimplement
+    @override
     def exp_devices(self):
         self.dm.register_device('dds_866')
         self.dm.register_device('dds_397')
         self.dm.register_device('dds_397_far_detuned')
 
-    @reimplement
+    @override
     def exp_parameters(self):
         self.pm.register_dds_defaults('dds_866')
         self.pm.register_dds_defaults('dds_397')
