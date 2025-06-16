@@ -5,7 +5,7 @@ from core.time_manager import TimeManager
 import logging
 
 
-def reimplement(method):
+def override(method):
     def call_super_method_first(*args, **kwargs):
         self_instance = args[0]
         super_class = self_instance.__class__.__bases__[0]
