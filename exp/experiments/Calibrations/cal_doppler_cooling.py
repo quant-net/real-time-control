@@ -12,23 +12,23 @@ class CalDopplerCoolingFreq(Scan, Experiment):
 
     enable_ion_storage = True
 
-    @reimplement
+    @override
     def exp_sequences(self):
         self.register_sequence(StateReadout(self))
 
-    @reimplement
+    @override
     def exp_parameters(self):
         self.register_scan_parameter('doppler_cooling_frequency', 0, 'MHz',
                                      170.e6, 220.e6, 30)
 
-    @reimplement
+    @override
     def exp_prepare(self):
         self.x_label = 'Doppler Cooling Frequency'
         self.x_units = 'MHz'
         self.x_scale = 1.e6
         print('DB', self.pm.db._database)
 
-    @reimplement
+    @override
     def analyze(self):
         freq_397s = self.StateReadout._dataset.get('plots.x')
         total_counts = [n[0] for n in self.StateReadout._dataset.get('plots.y')]

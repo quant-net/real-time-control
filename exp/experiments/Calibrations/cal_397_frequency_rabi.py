@@ -13,20 +13,20 @@ __author__ = 'Elia Perego, You-Wei Cheah'
 class Cal397FrequencyRabi(Scan, Experiment):
     # enable_line_triggering = True
 
-    @reimplement
+    @override
     def exp_sequences(self):
         self.register_sequence(StatePreparation(self))
         self.register_sequence(RabiExcitation(self))
         self.register_sequence(StateReadout(self))
 
-    @reimplement
+    @override
     def exp_parameters(self):
         self.register_scan_parameter('freq_397', 0, 'MHz',
                                      150.e6, 210.e6, 40)
         self.pm.register_parameter('att_729', NumberValue(4., 'dB'))
         self.pm.register_parameter('duration', NumberValue(20.e-6, 'us'))
 
-    @reimplement
+    @override
     def exp_prepare(self):
         self.x_label = 'Frequency'
         self.x_units = 'MHz'
@@ -48,7 +48,7 @@ class Cal397FrequencyRabi(Scan, Experiment):
         self.RabiExcitation.sequence()
         return self.StateReadout.sequence(idx_scan_value, scan_value, idx_shot)
 
-    @reimplement
+    @override
     def exp_analyze(self):
         x, y = self.results()
         idx = np.argmax(y)

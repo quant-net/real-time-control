@@ -11,20 +11,20 @@ __author__ = 'Elia Perego, You-Wei Cheah'
 class CalSidebandCoolingFrequency(Scan, Experiment):
     enable_line_triggering = True
 
-    @reimplement
+    @override
     def exp_sequences(self):
         self.register_sequence(RabiExcitation(self))
         self.register_sequence(StatePreparation(self))
         self.register_sequence(StateReadout(self))
 
-    @reimplement
+    @override
     def exp_parameters(self):
         self.register_scan_parameter('freq_854', 80.e6, 'MHz',
                                      75.e6, 85.e6, 15)
         self.pm.register_parameter('att_729', NumberValue(4., 'dB'))
         self.pm.register_parameter('duration', NumberValue(20.e-6, 'us'))
 
-    @reimplement
+    @override
     def exp_prepare(self):
         self.x_label = 'Frequency'
         self.x_units = 'MHz'

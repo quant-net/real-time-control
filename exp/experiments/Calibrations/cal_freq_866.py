@@ -11,22 +11,22 @@ class Cal866Freq(Scan, Experiment):
 
     enable_ion_storage = True
 
-    @reimplement
+    @override
     def exp_sequences(self):
         self.register_sequence(StateReadout(self))
 
-    @reimplement
+    @override
     def exp_parameters(self):
         self.register_scan_parameter('866_frequency', 0, 'MHz',
                                      170.e6, 220.e6, 30)
 
-    @reimplement
+    @override
     def exp_prepare(self):
         self.x_label = '866 Frequency'
         self.x_units = 'MHz'
         self.x_scale = 1.e6
 
-    @reimplement
+    @override
     def analyze(self):
         freq_866s = self.StateReadout._dataset.get('plots.x')
         total_counts = [n[0] for n in self.StateReadout._dataset.get('plots.y')]

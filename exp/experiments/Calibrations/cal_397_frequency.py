@@ -9,16 +9,16 @@ __author__ = 'Elia Perego, You-Wei Cheah'
 
 class Cal397Freq(Scan, Experiment):
 
-    @reimplement
+    @override
     def exp_sequences(self):
         self.register_sequence(StateReadout(self))
 
-    @reimplement
+    @override
     def exp_parameters(self):
         self.register_scan_parameter('freq_397', 0, 'MHz',
                                      150.e6, 210.e6, 40)
 
-    @reimplement
+    @override
     def exp_prepare(self):
         self.x_label = '397 Frequency'
         self.x_units = 'MHz'
@@ -38,7 +38,7 @@ class Cal397Freq(Scan, Experiment):
                                             idx_shot)
         return counts
 
-    @reimplement
+    @override
     def exp_analyze(self):
         x, y = self.results()
         idx = 0

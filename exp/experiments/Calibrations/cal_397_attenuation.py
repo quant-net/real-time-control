@@ -19,12 +19,12 @@ def first_local_maximum(arr):
 
 
 class Cal397Att(Scan, Experiment):
-    @reimplement
+    @override
     def exp_sequences(self):
         self.register_sequence(PmtCounter(self))
         self.register_sequence(SPExcitation(self))
 
-    @reimplement
+    @override
     def exp_parameters(self):
         self.register_scan_parameter('att_397', 0, 'dB', 30, 14, 40)
 
@@ -39,7 +39,7 @@ class Cal397Att(Scan, Experiment):
         # The number of shots must be set here.
         self.root.n_shots = 2
 
-    @reimplement
+    @override
     def exp_prepare(self):
         self.root.n_dataseries = self.n_dataseries
 
@@ -94,7 +94,7 @@ class Cal397Att(Scan, Experiment):
             counts = self.PmtCounter.sequence()
         return counts
 
-    @reimplement
+    @override
     def exp_datasets(self, idx_scan_value, scan_value, readouts):
         background = readouts[0]
         total = readouts[1]
@@ -108,7 +108,7 @@ class Cal397Att(Scan, Experiment):
         self.root.dataset.set('plots.trigger', 1, which='mirror')
         self.root.dataset.set('plots.trigger', 0, which='mirror')
 
-    @reimplement
+    @override
     def exp_analyze(self):
         x = self.root.dataset.get('stats.scan_values')
         total, background, diff = np.transpose(

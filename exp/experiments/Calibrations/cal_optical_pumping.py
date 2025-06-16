@@ -10,19 +10,19 @@ __author__ = 'Elia Perego, You-Wei Cheah'
 
 class CalOpticalPumping(Scan, Experiment):
 
-    @reimplement
+    @override
     def exp_sequences(self):
         self.register_sequence(RabiExcitation(self))
         self.register_sequence(StatePreparation(self))
         self.register_sequence(StateReadout(self))
 
-    @reimplement
+    @override
     def exp_parameters(self):
         self.register_scan_parameter('att_854', 0, 'dB', 30, 0, 50)
         self.pm.register_parameter('att_729', NumberValue(0, 'dB'))
         self.pm.register_parameter('duration', NumberValue(4e-6, 'us'))
 
-    @reimplement
+    @override
     def exp_prepare(self):
         self.x_label = 'Power'
         self.x_units = 'dB'
