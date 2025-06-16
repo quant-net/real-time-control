@@ -63,7 +63,7 @@ class DriftTrackerHandler(ExperimentInterface, Experiment):
             print('init dataset drift tracker')
             self.model.init_datasets(np.int32(1e2))
 
-        self.lines = Carrier.carrier_cache
+        self.lines = Carrier.carrier_types
         self.initial_frequencies = [-30.8372e6, -34.55e6]
 
         self.pm.register_parameter('line_1',
