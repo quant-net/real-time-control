@@ -1,4 +1,4 @@
-from core.experiment_interface import reimplement
+from core.experiment_interface import override
 from core.scan import Scan
 from artiq.experiment import Experiment, kernel, NumberValue, delay
 
@@ -18,14 +18,14 @@ class Ramsey(Scan, Experiment):
 
     enable_line_triggering = True
 
-    @reimplement
+    @override
     def exp_sequences(self):
         self.register_sequence(StateReadout(self))
         self.register_sequence(StatePreparation(self))
         self.register_sequence(RabiExcitation(self, alias='FirstPulse'))
         self.register_sequence(RabiExcitation(self, alias='SecondPulse'))
 
-    @reimplement
+    @override
     def exp_parameters(self):
         # 1->2 oscillations due to double pass. Better for fitting
         self.register_scan_parameter('phase_729', 0, '', 0., 1., 20)
@@ -46,7 +46,7 @@ class Ramsey(Scan, Experiment):
         RabiExcitation.register_729_carrier(self.pm)
         TrapFrequencies.register_trap_sideband(self.pm)
 
-    @reimplement
+    @override
     def exp_prepare(self):
         self.x_label = 'Phase'
         self.x_units = 'turns'
