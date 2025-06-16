@@ -1,4 +1,4 @@
-from core.experiment_interface import ExperimentInterface, reimplement
+from core.experiment_interface import ExperimentInterface, override
 from artiq.experiment import Experiment, NumberValue, kernel, delay
 from artiq.language.units import ms
 from datasets.test_model import TestModel
@@ -8,17 +8,17 @@ import numpy as np
 class RealtimePmt(ExperimentInterface, Experiment):
     n_x_values = np.int32(10000)
 
-    @reimplement
+    @override
     def exp_devices(self):
         self.dm.register_device('PMT_realtime')
 
-    @reimplement
+    @override
     def exp_parameters(self):
         self.pm.register_parameter('readout_time', NumberValue(default=0.1,
                                                                step=1,
                                                                unit='ms'))
 
-    @reimplement
+    @override
     def exp_prepare(self):
         self.register_dataset(TestModel(self,
                                         namespace='realtime_PMT',
