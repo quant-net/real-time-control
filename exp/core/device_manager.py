@@ -122,3 +122,5 @@ class DeviceManager:
             dds.init()
             delay(10 * ms)
             dds.set()
+            dds.sw.off()
+            dds.cfg_sw(False)
