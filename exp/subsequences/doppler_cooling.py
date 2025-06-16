@@ -1,4 +1,4 @@
-from core.experiment_interface import ExperimentInterface, reimplement
+from core.experiment_interface import ExperimentInterface, override
 from artiq.experiment import NumberValue, kernel
 from subsequences.sp_excitation import SPExcitation
 
