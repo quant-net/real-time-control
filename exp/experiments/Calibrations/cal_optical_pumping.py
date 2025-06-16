@@ -1,4 +1,4 @@
-from core.experiment_interface import reimplement
+from core.experiment_interface import override
 from core.scan import Scan
 from artiq.experiment import Experiment, NumberValue, parallel, kernel, delay
 from subsequences.rabi_excitation import RabiExcitation
