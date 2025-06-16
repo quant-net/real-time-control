@@ -1,3 +1,5 @@
+from core.carrier_config import Carrier
+from core.sideband_config import Sideband
 from core.experiment_interface import ExperimentInterface, reimplement
 from artiq.coredevice.ad9910 import PHASE_MODE_ABSOLUTE
 from artiq.experiment import EnumerationValue, kernel, delay
@@ -9,14 +11,6 @@ __author__ = 'Elia Perego, You-Wei Cheah'
 
 
 class RabiExcitation(ExperimentInterface):
-
-    sideband_cache = {'RF_frequency': 'RF_frequency',
-                      'axial': 'axial_frequency',
-                      'radial_1': 'radial_1_frequency',
-                      'radial_2': 'radial_2_frequency'}
-
-    sideband_cache_list = sideband_cache.values()
-
     @reimplement
     def exp_devices(self):
         self.dm.register_device('dds_729')
@@ -24,7 +18,7 @@ class RabiExcitation(ExperimentInterface):
     @reimplement
     def exp_parameters(self):
         self.pm.register_parameter('duration', 0.)
-        self.pm.register_parameter('carrier', 'S-1/2D-1/2')
+        self.pm.register_parameter('carrier', Carrier.default_type)
         self.pm.register_parameter('sideband', '')
         self.pm.register_parameter('order', 0)
         self.pm.register_parameter('freq_729_shift', 0.)
@@ -70,7 +64,8 @@ class RabiExcitation(ExperimentInterface):
 
         if self.order != 0:
             sideband_freq = getattr(self.TrapFrequencies,
-                                    self.sideband_cache[self.sideband], None)
+                                    Sideband.fullname_map.get(
+                                        self.sideband), None)
             if sideband_freq is None:
                 raise ValueError(f"Sideband '{self.sideband}' not found.")
 
@@ -98,16 +93,7 @@ class RabiExcitation(ExperimentInterface):
         if not name:
             name = 'carrier'
         if not default:
-            default = 'S-1/2D-1/2'
-        pm.register_parameter(name,
-                              EnumerationValue([
-                                  'S+1/2D-3/2',
-                                  'S-1/2D-5/2',
-                                  'S+1/2D-1/2',
-                                  'S-1/2D-3/2',
-                                  'S+1/2D+1/2',
-                                  'S-1/2D-1/2',
-                                  'S+1/2D+3/2',
-                                  'S-1/2D+1/2',
-                                  'S+1/2D+5/2',
-                                  'S-1/2D+3/2'], default=default))
+            default = Carrier.default_type
+
+        pm.register_parameter(
+            name, EnumerationValue(Carrier.carrier_types, default=default))

@@ -7,11 +7,11 @@ __author__ = 'Elia Perego, You-Wei Cheah'
 
 class DopplerCooling(ExperimentInterface):
 
-    @reimplement
+    @override
     def exp_sequences(self):
         self.register_sequence(SPExcitation(self))
 
-    @reimplement
+    @override
     def exp_parameters(self):
         self.pm.register_dds_defaults('dds_397')
         self.pm.register_dds_defaults('dds_854')
@@ -21,7 +21,7 @@ class DopplerCooling(ExperimentInterface):
         self.pm.register_parameter('additional_repump_duration',
                                    NumberValue(100.e-6, 'us'))
 
-    @reimplement
+    @override
     def exp_prepare(self):
         # Assign values to not-scannable parameters
         self.SPExcitation.duration = self.duration

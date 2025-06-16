@@ -2,9 +2,9 @@ from core.experiment_interface import reimplement
 from core.scan import Scan
 from artiq.experiment import (
     BooleanValue,
-    EnumerationValue,
     NumberValue,
     StringValue,
+    EnumerationValue,
     parallel,
     kernel
 )
@@ -35,13 +35,14 @@ class StateReadout(Scan):
                                        'pmt_states',
                                        'pmt_parity',
                                        'pmt_excitation',
-                                       'pmt_total_counts'],
-                                       default='pmt_excitation'))
+                                       'pmt_total_counts',
+                                       'pmt_total_counts_average'],
+                                       default='pmt_total_counts'))
         self.pm.register_parameter('exp_per_point',
                                    NumberValue(default=100, type='int',
                                                precision=0, scale=1,
                                                step=1, min=1))
-        self.pm.register_parameter('enable_866_diff_mode', BooleanValue(False))
+        self.pm.register_parameter('enable_866_diff_mode', BooleanValue(True))
 
         self.pm.register_dds_defaults('dds_397')
         self.pm.register_dds_defaults('dds_866')
@@ -62,11 +63,13 @@ class StateReadout(Scan):
 
     @reimplement
     def exp_prepare(self):
+        print(self.exp_per_point)
         # Register dataset
         self.root.n_dataseries = self._n_dataseries()
         x_label = getattr(self.root, 'x_label', '')
         x_units = getattr(self.root, 'x_units', '')
         x_scale = getattr(self.root, 'x_scale', 1)
+        plot_title = getattr(self.root, 'plot_title', f'{self.root.name}')
         self.dataset_model = TestModel(self,
                                        namespace=f'{self.root.name}',
                                        mirror=True,
@@ -80,7 +83,7 @@ class StateReadout(Scan):
                                        x_scale=x_scale,
                                        y_label='Population',
                                        y_units='',
-                                       plot_title=f'{self.root.name}')
+                                       plot_title=plot_title)
         self.register_dataset(self.dataset_model)
 
         # Assign parameters
@@ -103,15 +106,17 @@ class StateReadout(Scan):
     @kernel
     def sequence(self, idx_scan_value, scan_value, idx_shot):
         self.core.break_realtime() # YWC needed to not have RTIO errors?
-        # tmp_397 = self.SPExcitation.freq_397
-        # tmp_att_397 = self.SPExcitation.att_397
-        # self.SPExcitation.freq_397 = 216.4326530612245 * MHz
-        # self.SPExcitation.att_397 = 17 * dB
-
-        # self.SPExcitation.sequence()  # doppler cooling required here maybe?
-        # delay (1 * us)
-        # self.SPExcitation.freq_397 = tmp_397
-        # self.SPExcitation.att_397 = tmp_att_397
+        # start doppler cooling hard-code block
+        tmp_397 = self.SPExcitation.freq_397
+        tmp_att_397 = self.SPExcitation.att_397
+        self.SPExcitation.freq_397 = 222.56 * MHz
+        self.SPExcitation.att_397 = 16.5 * dB
+        
+        self.SPExcitation.sequence()  # doppler cooling required here maybe?
+        delay (1 * us)
+        self.SPExcitation.freq_397 = tmp_397
+        self.SPExcitation.att_397 = tmp_att_397        
+        # end doppler cooling hard-code block
 
         with parallel:
             self.SPExcitation.sequence()
@@ -171,6 +176,6 @@ class StateReadout(Scan):
             total_counts = np.sum([readouts[i] for i in range(len(readouts))])
             excited_percentage = [total_counts]
             if self.readout_mode == 'pmt_total_counts_average':
-                excited_percentage = [total_counts / self.exp_per_point]
+                excited_percentage = [total_counts / self.exp_per_point]                
 
         return excited_percentage

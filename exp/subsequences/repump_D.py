@@ -2,6 +2,8 @@ from core.experiment_interface import ExperimentInterface, reimplement
 from artiq.experiment import parallel, kernel, delay
 from artiq.language.units import ns
 
+__author__ = 'Elia Perego, You-Wei Cheah'
+
 
 class RepumpD(ExperimentInterface):
     @reimplement

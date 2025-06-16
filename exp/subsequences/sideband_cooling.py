@@ -3,6 +3,8 @@ from artiq.experiment import NumberValue, parallel, kernel, delay
 from artiq.language.units import ns
 from subsequences.rabi_excitation import RabiExcitation
 
+__author__ = 'Elia Perego, You-Wei Cheah'
+
 
 class SidebandCooling(ExperimentInterface):
 
