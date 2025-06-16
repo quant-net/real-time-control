@@ -1,5 +1,5 @@
 from core.carrier_config import Carrier
-from core.experiment_interface import ExperimentInterface, reimplement
+from core.experiment_interface import ExperimentInterface, override
 from core.scan import Scan
 from artiq.experiment import Experiment, NumberValue, kernel, delay
 from artiq.language.units import ns
@@ -17,7 +17,7 @@ __author__ = 'Elia Perego, You-Wei Cheah'
 
 
 class RX(RabiExcitation):
-    @reimplement
+    @override
     def exp_prepare(self):
         # EP Remember to define duration and power when instanciating
         self.carrier = Carrier.default_type
@@ -40,11 +40,11 @@ class RX(RabiExcitation):
 
 
 class ID(ExperimentInterface):
-    @reimplement
+    @override
     def exp_parameters(self):
         self.pm.register_parameter('duration', 0.)
 
-    @reimplement
+    @override
     def exp_prepare(self):
         self.duration = self.pi_time * self.pi_time_factor
 
@@ -61,7 +61,7 @@ class SingleTomographyCircuit(ExperimentInterface):
         self.circuit = kwargs.get('circuit')
         self.phases = kwargs.get('phases')
 
-    @reimplement
+    @override
     def exp_sequences(self):
         for idx, phase in enumerate(self.phases):
             phase_sequence = self.circuit[phase]
@@ -72,7 +72,7 @@ class SingleTomographyCircuit(ExperimentInterface):
             self.register_sequence(RX(self, alias=f'{phase}_rx'))
             self.register_sequence(ID(self, alias=f'{phase}_id'))
 
-    @reimplement
+    @override
     def exp_prepare(self):
         for _, phase in enumerate(self.phases):
             phase_sequence = self.circuit[phase]
@@ -171,13 +171,13 @@ class Tomography(Scan, Experiment):
     _tomography_sequences = []
     phases = tuple(('pre', 'gate', 'post'))
 
-    @reimplement
+    @override
     def exp_parameters(self):
         self.register_scan_parameter('circuits_number', 0, '',  0, 23, 24)
         self.pm.register_parameter('pi_time', NumberValue(6.9e-6, 'us'))
         self.pm.register_parameter('att_729', NumberValue(4., 'dB'))
 
-    @reimplement
+    @override
     def exp_sequences(self):
         self.register_sequence(StateReadout(self))
         self.register_sequence(StatePreparation(self))
@@ -209,7 +209,7 @@ class Tomography(Scan, Experiment):
             if param_name in circuit[circuit_phase]:
                 circuit[circuit_phase][param_name] = value
 
-    @reimplement
+    @override
     def exp_prepare(self):
         self.x_label = 'Circuits'
         self.x_units = ''
