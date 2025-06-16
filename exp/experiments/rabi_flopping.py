@@ -1,4 +1,4 @@
-from core.experiment_interface import reimplement
+from core.experiment_interface import override
 from core.scan import Scan
 from artiq.experiment import Experiment, kernel, NumberValue
 from subsequences.state_preparation import StatePreparation
@@ -11,14 +11,14 @@ __author__ = 'Elia Perego, You-Wei Cheah'
 
 
 class RabiFlopping(Scan, Experiment):
-    @reimplement
+    @override
     def exp_sequences(self):
         self.register_sequence(StateReadout(self))
         self.register_sequence(StatePreparation(self))
         self.register_sequence(RabiExcitation(self))
         self.register_sequence(TurnOffAll(self))
 
-    @reimplement
+    @override
     def exp_parameters(self):
         self.register_scan_parameter('duration', 0, 'us',
                                      0., 300.e-6, 901)
@@ -31,7 +31,7 @@ class RabiFlopping(Scan, Experiment):
         RabiExcitation.register_729_carrier(self.pm)
         TrapFrequencies.register_trap_sideband(self.pm)
 
-    @reimplement
+    @override
     def exp_prepare(self):
         self.x_label = 'Time'
         self.x_units = 'us'
