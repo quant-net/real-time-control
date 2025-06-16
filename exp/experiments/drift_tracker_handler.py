@@ -4,7 +4,7 @@ from core.carrier_config import Carrier
 from artiq.experiment import (
     BooleanValue, Experiment, EnumerationValue, NumberValue
 )
-from datasets.new_sd_tracker_model import SDTrackerModel
+from datasets.sd_tracker_model import SDTrackerModel
 
 import numpy as np
 import time
