@@ -1,19 +1,28 @@
 from artiq.experiment import HasEnvironment, portable
 from core.device_manager import DeviceManager
 from core.parameter_manager import ParameterManager
-from core.time_manager import TimeManager
+
 import logging
+import numpy as np
+import re
 
 
 def override(method):
-    def call_super_method_first(*args, **kwargs):
-        self_instance = args[0]
-        super_class = self_instance.__class__.__bases__[0]
-        super_method = getattr(super_class, method.__name__, None)
-        if super_method:
-            super_method(self_instance, *args[1:], **kwargs)
-        return method(*args, **kwargs)
-    return call_super_method_first
+    def wrapper(self, *args, **kwargs):
+        method_name = method.__name__
+        for cls in type(self).mro()[1:]:  # skip self class
+            if method_name in cls.__dict__:
+                candidate = cls.__dict__[method_name]
+                # If it's another wrapper, unwrap it
+                real_method = getattr(candidate, '__original__', candidate)
+                if real_method is method:
+                    continue
+                real_method(self, *args, **kwargs)
+                break
+        return method(self, *args, **kwargs)
+
+    wrapper.__original__ = method  # store the unwrapped method
+    return wrapper
 
 
 class ExperimentInterface(HasEnvironment):
@@ -30,7 +39,7 @@ class ExperimentInterface(HasEnvironment):
             self.root = managers_or_parent.root
 
         # Initialize name ex. rabi_flopping from RabiFlopping class
-        self._init_name()
+        self._init_name(**kwargs)
 
         # Init logger with the self.name as name
         self._init_logger()
@@ -39,14 +48,16 @@ class ExperimentInterface(HasEnvironment):
         self._init_managers()
 
         # Callback
-        self.logger.info(f'initializing {self.name}, root is {self.root.name}')
+        self.logger.info(f'Initializing {self.name}, root is {self.root.name}')
         self.initialize_experiment(self, *args, **kwargs)
 
         # Add to parent's children and call build()
         super().__init__(managers_or_parent, *args, **kwargs)
 
-    def _init_name(self):
-        self.name = self.__class__.__name__
+    def _init_name(self, **kwargs):
+        # Support definition of aliases with sequence initialization
+        self.name = kwargs.get('alias', self.__class__.__name__)
+        self.name_prefix = re.sub('[^A-Z]', '', self.name)
 
     def _init_logger(self):
         if self.is_subsequence:
@@ -59,10 +70,8 @@ class ExperimentInterface(HasEnvironment):
         self.pm = ParameterManager(self)
         if self.is_subsequence:
             self.dm = self.root.dm
-            self.tm = self.root.tm
         else:
             self.dm = DeviceManager(self)
-            self.tm = TimeManager(self)
 
     def initialize_experiment(self, *args, **kwargs):
         '''
@@ -101,29 +110,22 @@ class ExperimentInterface(HasEnvironment):
 
     def prepare(self):
         self._is_prepared = True
-        self.logger.info('preparing experiment...')
         self.call_recursively('exp_prepare')
         self.logger.info('experiment prepared')
 
     def analyze(self):
         # Post processing
-        self.logger.info('preparing analyze...')
+        self.logger.info('Analyze the results')
         self.call_recursively('exp_analyze')
 
-    # def _prepare_recursive(self):
-    #     self.exp_prepare()
-    #     # Recursively call children's build
-    #     self.call_child_method('_prepare_recursive')
-
     def run(self):
-
         if not self._is_prepared:
-            self.logger.warning('experiment not ready to run')
+            self.logger.warning('Experiment not ready to run')
             return
 
-        self.logger.info('running sequence...')
+        self.logger.info('Running sequence...')
         self.sequence()
-        self.logger.info('sequence terminated')
+        self.logger.info('Sequence terminated')
 
     # Methods for recursion ************************************************
     def call_recursively(self, method_name, *args, **kwargs):
@@ -143,12 +145,6 @@ class ExperimentInterface(HasEnvironment):
                                    *args, **kwargs)
 
     # Callback methods *****************************************************
-    # @kernel
-    def register_event(self, device, method, arg):
-        # timestamp = now_mu()
-        timestamp = 0
-        self.tm.event(timestamp, device, method, arg)
-
     def register_sequence(self, sequence):
         setattr(self, sequence.name, sequence)
 
@@ -156,6 +152,11 @@ class ExperimentInterface(HasEnvironment):
         self._dataset = dataset
         self._dataset.attach(self.root)
         self.logger.info(f'initialized {self.name}\'s dataset')
+
+    def results(self):
+        x = self.root.dataset.get('stats.scan_values')
+        y = np.transpose(self.root.dataset.get('stats.results'))[0]
+        return x, y
 
     # Callback methods *****************************************************
     def exp_sequences(self):
