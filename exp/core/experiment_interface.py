@@ -150,7 +150,7 @@ class ExperimentInterface(HasEnvironment):
 
     def register_dataset(self, dataset):
         self.root.dataset = dataset
-        self.root._dataset.attach(self.root)
+        self.root.dataset.attach(self.root)
         self.logger.info(f'Initialized {self.name}\'s dataset')
 
     def results(self):
