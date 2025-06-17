@@ -122,6 +122,21 @@ class ParameterDatabase:
     def get_param_reference(self, name):
         return eval(f'self._sequencer.{name}')
 
+    def get_sequence_prefix(self, sequence_name):
+        prefix = ''
+
+        if isinstance(sequence_name, str):
+            _name = sequence_name
+        else:
+            _name = sequence_name.name
+
+        try:
+            prefix = re.sub('[^A-Z]', '', _name)
+        except Exception as e:
+            print(e)
+            pass
+        return prefix
+
     def update_single_parameter(self, device_name, value, sequence=None):
         self.deserialize()
         sequence_prefix = self.get_sequence_prefix(sequence)
