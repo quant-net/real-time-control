@@ -149,9 +149,9 @@ class ExperimentInterface(HasEnvironment):
         setattr(self, sequence.name, sequence)
 
     def register_dataset(self, dataset):
-        self._dataset = dataset
-        self._dataset.attach(self.root)
-        self.logger.info(f'initialized {self.name}\'s dataset')
+        self.root.dataset = dataset
+        self.root._dataset.attach(self.root)
+        self.logger.info(f'Initialized {self.name}\'s dataset')
 
     def results(self):
         x = self.root.dataset.get('stats.scan_values')
