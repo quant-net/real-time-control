@@ -33,8 +33,8 @@ class RabiExcitation(ExperimentInterface):
     def exp_prepare(self):
         try:
             self.set_729_freq()
-            self.logger.warning(f"frequency correction {self.freq_729} "
-                                "for line '{self.carrier}'")
+            self.logger.warning(f'frequency correction {self.freq_729} '
+                                f'for line \'{self.carrier}\'')
         except Exception as e:
             self.logger.error(f"exp_prepare failed: {e}")
             self.scheduler.delete(self.scheduler.rid)
