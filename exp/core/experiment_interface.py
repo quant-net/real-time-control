@@ -85,6 +85,7 @@ class ExperimentInterface(HasEnvironment):
         '''
 
         self.logger.info('building experiment...')
+        self.setattr_argument('use_db', BooleanValue(default=False))
 
         # Callback functions for self and all its subsequences
         self.exp_devices()
