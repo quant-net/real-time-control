@@ -16,7 +16,7 @@ class RepumpD(ExperimentInterface):
         self.pm.register_dds_defaults('dds_854', on_gui=False)
         self.pm.register_dds_defaults('dds_866', on_gui=False)
 
-        self.pm.register_parameter('duration_854', 100e-6)
+        self.pm.register_parameter('duration_854', 0.0)
         self.pm.register_parameter('duration_866', 0.0)
 
     @kernel
@@ -30,5 +30,5 @@ class RepumpD(ExperimentInterface):
         self.root.dds_866.set_att(self.att_866)
 
         with parallel:
-            self.root.dds_854.sw.pulse(self.duration)
-            self.root.dds_866.sw.pulse(self.duration)
+            self.root.dds_854.sw.pulse(self.duration_854)
+            self.root.dds_866.sw.pulse(self.duration_866)
