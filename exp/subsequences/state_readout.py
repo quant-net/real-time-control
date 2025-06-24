@@ -53,9 +53,9 @@ class StateReadout(Scan):
     @override
     def exp_datasets(self, idx_scan_value, scan_value, readouts):
         results = self._pmt_counts_analysis(readouts)
-        self._dataset.mutate_results(idx_scan_value, results)
-        self._dataset.mutate_counts(idx_scan_value, readouts)
-        self._dataset.mutate_plot(idx_scan_value, scan_value, results)
+        self.root.dataset.mutate_results(idx_scan_value, results)
+        self.root.dataset.mutate_counts(idx_scan_value, readouts)
+        self.root.dataset.mutate_plot(idx_scan_value, scan_value, results)
 
         # tell the current_scan applet to redraw itself
         self._dataset.set('plots.trigger', 1, which='mirror')
@@ -111,11 +111,11 @@ class StateReadout(Scan):
         tmp_att_397 = self.SPExcitation.att_397
         self.SPExcitation.freq_397 = 222.56 * MHz
         self.SPExcitation.att_397 = 16.5 * dB
-        
+
         self.SPExcitation.sequence()  # doppler cooling required here maybe?
         delay (1 * us)
         self.SPExcitation.freq_397 = tmp_397
-        self.SPExcitation.att_397 = tmp_att_397        
+        self.SPExcitation.att_397 = tmp_att_397
         # end doppler cooling hard-code block
 
         with parallel:
@@ -176,6 +176,6 @@ class StateReadout(Scan):
             total_counts = np.sum([readouts[i] for i in range(len(readouts))])
             excited_percentage = [total_counts]
             if self.readout_mode == 'pmt_total_counts_average':
-                excited_percentage = [total_counts / self.exp_per_point]                
+                excited_percentage = [total_counts / self.exp_per_point]
 
         return excited_percentage
