@@ -58,8 +58,8 @@ class StateReadout(Scan):
         self.root.dataset.mutate_plot(idx_scan_value, scan_value, results)
 
         # tell the current_scan applet to redraw itself
-        self._dataset.set('plots.trigger', 1, which='mirror')
-        self._dataset.set('plots.trigger', 0, which='mirror')
+        self.root.dataset.set('plots.trigger', 1, which='mirror')
+        self.root.dataset.set('plots.trigger', 0, which='mirror')
 
     @override
     def exp_prepare(self):
