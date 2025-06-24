@@ -1,5 +1,5 @@
 from core.experiment_interface import ExperimentInterface, override
-from artiq.experiment import BooleanValue, kernel, delay, us
+from artiq.experiment import BooleanValue, kernel, delay, ns
 
 
 class IonStorage(ExperimentInterface):
