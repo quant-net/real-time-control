@@ -1,4 +1,4 @@
-from artiq.experiment import HasEnvironment, portable
+from artiq.experiment import BooleanValue, HasEnvironment, portable
 from core.device_manager import DeviceManager
 from core.parameter_manager import ParameterManager
 
