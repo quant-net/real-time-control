@@ -1,9 +1,9 @@
-from core.experiment_interface import ExperimentInterface, reimplement
+from core.experiment_interface import ExperimentInterface, override
 from artiq.experiment import kernel, delay
 
 
 class EmptySequence(ExperimentInterface):
-    @reimplement
+    @override
     def exp_parameters(self):
         self.pm.register_parameter('duration', 0)
 

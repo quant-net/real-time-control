@@ -1,10 +1,10 @@
-from core.experiment_interface import reimplement
+from core.experiment_interface import override
 from core.scan import Scan
 from artiq.experiment import (
     BooleanValue,
-    EnumerationValue,
     NumberValue,
     StringValue,
+    EnumerationValue,
     parallel,
     kernel
 )
@@ -17,12 +17,12 @@ import numpy as np
 
 class StateReadout(Scan):
 
-    @reimplement
+    @override
     def exp_sequences(self):
         self.register_sequence(PmtCounter(self))
         self.register_sequence(SPExcitation(self))
 
-    @reimplement
+    @override
     def exp_parameters(self):
         self.pm.register_parameter('readout_duration',
                                    NumberValue(default=1e-3, unit='us'))
@@ -35,13 +35,14 @@ class StateReadout(Scan):
                                        'pmt_states',
                                        'pmt_parity',
                                        'pmt_excitation',
-                                       'pmt_total_counts'],
-                                       default='pmt_excitation'))
+                                       'pmt_total_counts',
+                                       'pmt_total_counts_average'],
+                                       default='pmt_total_counts'))
         self.pm.register_parameter('exp_per_point',
                                    NumberValue(default=100, type='int',
                                                precision=0, scale=1,
                                                step=1, min=1))
-        self.pm.register_parameter('enable_866_diff_mode', BooleanValue(False))
+        self.pm.register_parameter('enable_866_diff_mode', BooleanValue(True))
 
         self.pm.register_dds_defaults('dds_397')
         self.pm.register_dds_defaults('dds_866')
@@ -49,24 +50,26 @@ class StateReadout(Scan):
 
         self.root.n_shots = self.exp_per_point
 
-    @reimplement
+    @override
     def exp_datasets(self, idx_scan_value, scan_value, readouts):
         results = self._pmt_counts_analysis(readouts)
-        self._dataset.mutate_results(idx_scan_value, results)
-        self._dataset.mutate_counts(idx_scan_value, readouts)
-        self._dataset.mutate_plot(idx_scan_value, scan_value, results)
+        self.root.dataset.mutate_results(idx_scan_value, results)
+        self.root.dataset.mutate_counts(idx_scan_value, readouts)
+        self.root.dataset.mutate_plot(idx_scan_value, scan_value, results)
 
         # tell the current_scan applet to redraw itself
-        self._dataset.set('plots.trigger', 1, which='mirror')
-        self._dataset.set('plots.trigger', 0, which='mirror')
+        self.root.dataset.set('plots.trigger', 1, which='mirror')
+        self.root.dataset.set('plots.trigger', 0, which='mirror')
 
-    @reimplement
+    @override
     def exp_prepare(self):
+        print(self.exp_per_point)
         # Register dataset
         self.root.n_dataseries = self._n_dataseries()
         x_label = getattr(self.root, 'x_label', '')
         x_units = getattr(self.root, 'x_units', '')
         x_scale = getattr(self.root, 'x_scale', 1)
+        plot_title = getattr(self.root, 'plot_title', f'{self.root.name}')
         self.dataset_model = TestModel(self,
                                        namespace=f'{self.root.name}',
                                        mirror=True,
@@ -80,7 +83,7 @@ class StateReadout(Scan):
                                        x_scale=x_scale,
                                        y_label='Population',
                                        y_units='',
-                                       plot_title=f'{self.root.name}')
+                                       plot_title=plot_title)
         self.register_dataset(self.dataset_model)
 
         # Assign parameters
@@ -103,15 +106,17 @@ class StateReadout(Scan):
     @kernel
     def sequence(self, idx_scan_value, scan_value, idx_shot):
         self.core.break_realtime() # YWC needed to not have RTIO errors?
-        # tmp_397 = self.SPExcitation.freq_397
-        # tmp_att_397 = self.SPExcitation.att_397
-        # self.SPExcitation.freq_397 = 216.4326530612245 * MHz
-        # self.SPExcitation.att_397 = 17 * dB
+        # start doppler cooling hard-code block
+        tmp_397 = self.SPExcitation.freq_397
+        tmp_att_397 = self.SPExcitation.att_397
+        self.SPExcitation.freq_397 = 222.56 * MHz
+        self.SPExcitation.att_397 = 16.5 * dB
 
-        # self.SPExcitation.sequence()  # doppler cooling required here maybe?
-        # delay (1 * us)
-        # self.SPExcitation.freq_397 = tmp_397
-        # self.SPExcitation.att_397 = tmp_att_397
+        self.SPExcitation.sequence()  # doppler cooling required here maybe?
+        delay (1 * us)
+        self.SPExcitation.freq_397 = tmp_397
+        self.SPExcitation.att_397 = tmp_att_397
+        # end doppler cooling hard-code block
 
         with parallel:
             self.SPExcitation.sequence()

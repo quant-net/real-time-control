@@ -58,7 +58,7 @@ class ParameterManager:
             self.db.register_param(key, value_or_processor)
 
     def register_dds_defaults(self, dds_name, on_gui=True):
-        laser_name = dds_name.split('_')[1]
+        laser_name = '_'.join(dds_name.split('_')[1:])
         freq_name = f'freq_{laser_name}'
         att_name = f'att_{laser_name}'
         if on_gui:
@@ -121,6 +121,21 @@ class ParameterDatabase:
 
     def get_param_reference(self, name):
         return eval(f'self._sequencer.{name}')
+
+    def get_sequence_prefix(self, sequence_name):
+        prefix = ''
+
+        if isinstance(sequence_name, str):
+            _name = sequence_name
+        else:
+            _name = sequence_name.name
+
+        try:
+            prefix = re.sub('[^A-Z]', '', _name)
+        except Exception as e:
+            print(e)
+            pass
+        return prefix
 
     def update_single_parameter(self, device_name, value, sequence=None):
         self.deserialize()

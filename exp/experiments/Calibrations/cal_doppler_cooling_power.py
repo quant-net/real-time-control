@@ -1,4 +1,4 @@
-from core.experiment_interface import reimplement
+from core.experiment_interface import override
 from core.scan import Scan
 from artiq.experiment import Experiment, kernel
 from subsequences.state_readout import StateReadout
@@ -7,23 +7,23 @@ from artiq.language.units import *
 
 
 class CalDopplerCoolingPower(Scan, Experiment):
-    @reimplement
+    @override
     def exp_sequences(self):
         self.register_sequence(StateReadout(self))
         self.register_sequence(TurnOffAll(self))
 
-    @reimplement
+    @override
     def exp_parameters(self):
         self.register_scan_parameter('doppler_cooling_att', 0, 'dB',
                                      30, 10, 20)
 
-    @reimplement
+    @override
     def exp_prepare(self):
         self.x_label = 'Doppler Cooling Power'
         self.x_units = 'dB'
         self.x_scale = 1
 
-    @reimplement
+    @override
     def analyze(self):
         att_397s = self.StateReadout._dataset.get('plots.x')
         total_counts = [n[0] for n in self.StateReadout._dataset.get('plots.y')]

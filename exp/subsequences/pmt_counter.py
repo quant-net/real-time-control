@@ -1,46 +1,20 @@
-from core.experiment_interface import ExperimentInterface, reimplement
-from artiq.experiment import BooleanValue, kernel, delay, us
-from artiq.language.units import *
+from core.experiment_interface import ExperimentInterface, override
+from artiq.experiment import kernel
+
+__author__ = 'Elia Perego, You-Wei Cheah'
 
 
 class PmtCounter(ExperimentInterface):
-
-    @reimplement
+    @override
     def exp_devices(self):
         self.dm.register_device('PMT')
 
-    @reimplement
+    @override
     def exp_parameters(self):
         self.pm.register_parameter('readout_duration', 0.0)
-        self.enable_866_diff_mode = False
-
-    @kernel
-    def _clear_pmt(self):
-        while self.root.PMT.timestamp_mu(now_mu()) >= 0:
-            pass
-
-    @kernel
-    def _get_photon_count(self):
-        edgedetect = self.root.PMT.gate_rising(self.readout_duration)
-        photon_count = self.root.PMT.count(edgedetect)
-        return photon_count
 
     @kernel
     def sequence(self):
-        if self.enable_866_diff_mode:
-            at_mu(now_mu())
-            delay(10 * us)
-            photon_count_with_866 = self._get_photon_count()
-            self._clear_pmt()
-
-            delay(5 * us)
-            self.root.dds_866.sw.off()
-            photon_count_without_866 = self._get_photon_count()
-            self._clear_pmt()
-
-            photon_count = photon_count_with_866 - photon_count_without_866
-
-        else:
-            photon_count = self._get_photon_count()
-
+        edgedetect = self.root.PMT.gate_rising(self.readout_duration)
+        photon_count = self.root.PMT.count(edgedetect)
         return photon_count

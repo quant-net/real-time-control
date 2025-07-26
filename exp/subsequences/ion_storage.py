@@ -1,38 +1,57 @@
-from core.experiment_interface import ExperimentInterface, reimplement
-from artiq.experiment import kernel, delay, us
+from core.experiment_interface import ExperimentInterface, override
+from artiq.experiment import BooleanValue, kernel, delay, ns
 
 
 class IonStorage(ExperimentInterface):
-    @reimplement
+    @override
     def exp_devices(self):
         self.dm.register_device('dds_866')
         self.dm.register_device('dds_397')
+        try:
+            self.dm.register_device('dds_397_far_detuned')
+        except:
+            pass
 
-    @reimplement
+    @override
     def exp_parameters(self):
         self.pm.register_dds_defaults('dds_866')
         self.pm.register_dds_defaults('dds_397')
+        try:
+            self.pm.register_dds_defaults('dds_397_far_detuned')
+        except:
+            pass
+        self.pm.register_parameter('enable_397_sos', BooleanValue(True))
 
     @kernel
     def sequence(self):
-        # TODO: set_frequency does not work as intended
-        # But set(...) changes a lot of things, perhaps
-        # better to set each parameter separately
 
-        time = 8
-        delay(time * us)
-
+        time = 50
         self.root.dds_866.set_att(self.att_866)
         self.root.dds_866.set(self.freq_866)
-        delay(time * us)
+        delay(time * ns)
 
         self.root.dds_397.set_att(self.att_397)
         self.root.dds_397.set(self.freq_397)
-        delay(time * us)
+        delay(time * ns)
 
-        # with parallel:
-        self.root.dds_397.sw.on()
-        self.root.dds_866.sw.on()
+        if self.enable_397_sos:
+            try:
+                self.root.dds_397_far_detuned.set_att(self.att_397_far_detuned)
+                self.root.dds_397_far_detuned.set(self.freq_397_far_detuned)
+                delay(time * ns)
+            except:
+                pass
 
-        # YWC: Some delay probably needed, trying with the default delay
-        delay(time * us)
+        with parallel:
+            self.root.dds_397.sw.on()
+            self.root.dds_866.sw.on()
+
+        try:
+            if self.enable_397_sos:
+                self.root.dds_397_far_detuned.sw.on()
+            else:
+                self.root.dds_397_far_detuned.sw.off()
+        except:
+            pass
+
+        delay(time * ns)

@@ -1,4 +1,4 @@
-from core.experiment_interface import ExperimentInterface, reimplement
+from core.experiment_interface import ExperimentInterface, override
 from artiq.experiment import NumberValue, parallel, kernel
 from artiq.language.units import *
 from subsequences.rabi_excitation import RabiExcitation
@@ -7,7 +7,7 @@ from subsequences.repump_D import RepumpD
 
 
 class OpticalPumping(ExperimentInterface):
-    @reimplement
+    @override
     def exp_parameters(self):
         self.pm.register_parameter('att_729', NumberValue(0, 'dB'))
         self.pm.register_dds_defaults('dds_866')
@@ -24,12 +24,12 @@ class OpticalPumping(ExperimentInterface):
         TrapFrequencies.register_trap_sideband(self.pm)
         # self.pm.db.save_registered_parameters(self)
 
-    @reimplement
+    @override
     def exp_sequences(self):
         self.register_sequence(RabiExcitation(self))
         self.register_sequence(RepumpD(self))
 
-    @reimplement
+    @override
     def exp_prepare(self):
         self.RabiExcitation.duration = self.duration
         self.RabiExcitation.carrier = self.carrier

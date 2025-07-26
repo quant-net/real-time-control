@@ -1,4 +1,4 @@
-from core.experiment_interface import reimplement
+from core.experiment_interface import override
 from core.scan import Scan
 from artiq.experiment import Experiment, kernel, NumberValue
 from subsequences.state_preparation import StatePreparation
@@ -6,18 +6,19 @@ from subsequences.state_readout import StateReadout
 from subsequences.rabi_excitation import RabiExcitation
 from subsequences.trap_frequencies import TrapFrequencies
 from subsequences.turn_off_all import TurnOffAll
-from artiq.language.units import *
+
+__author__ = 'Elia Perego, You-Wei Cheah'
 
 
 class RabiFlopping(Scan, Experiment):
-    @reimplement
+    @override
     def exp_sequences(self):
         self.register_sequence(StateReadout(self))
         self.register_sequence(StatePreparation(self))
         self.register_sequence(RabiExcitation(self))
         self.register_sequence(TurnOffAll(self))
 
-    @reimplement
+    @override
     def exp_parameters(self):
         self.register_scan_parameter('duration', 0, 'us',
                                      0., 300.e-6, 901)
@@ -26,12 +27,11 @@ class RabiFlopping(Scan, Experiment):
                                    NumberValue(0, type='int', precision=0,
                                                scale=1, step=1))
         self.pm.register_parameter('att_729', NumberValue(0, 'dB'))
-        # self.pm.db.save_registered_parameters(self)
 
         RabiExcitation.register_729_carrier(self.pm)
         TrapFrequencies.register_trap_sideband(self.pm)
 
-    @reimplement
+    @override
     def exp_prepare(self):
         self.x_label = 'Time'
         self.x_units = 'us'
@@ -42,10 +42,6 @@ class RabiFlopping(Scan, Experiment):
         self.RabiExcitation.sideband = self.sideband
         self.RabiExcitation.order = self.order
         self.RabiExcitation.att_729 = self.att_729
-
-    @reimplement
-    def exp_analyze(self):
-        print('here')
 
     @kernel
     def sequence(self, idx_scan_value, scan_value, idx_shot):
