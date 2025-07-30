@@ -35,10 +35,9 @@ class ParameterManager:
             key_name_in_sequence = self.set_full_name(key)
 
             v = self.db._registered_params.get(key_name_in_sequence, None)
-            # print(v, key_name_in_sequence)
-            self._sequencer.setattr_argument(
-                key_name_in_sequence, value_or_processor,
-                self._sequencer.name, tooltip)
+            self._sequencer.setattr_argument(key_name_in_sequence,
+                                             value_or_processor,
+                                             self._sequencer.name, tooltip)
             setattr(self._sequencer, key,
                     getattr(self._sequencer, key_name_in_sequence))
             current_value = getattr(self._sequencer, key_name_in_sequence)
@@ -46,32 +45,31 @@ class ParameterManager:
             if not isinstance(value_or_processor, Scannable):
                 if v is None:
                     v = self.db._registered_params.get(key, None)
-                if v:
+
+                if current_value:
+                    value_or_processor.default_value = current_value
+                elif not current_value and v:
+                    current_value = v
                     value_or_processor.default_value = current_value
 
                 self.db.register_param(key_name_in_sequence, current_value)
                 self.logger.info(f"Registering param: {key}, {current_value}")
-
         else:
             setattr(self._sequencer, key, value_or_processor)
             self.db.register_param(key, value_or_processor)
-        # self.logger.info(f"Registering param:
-        #                  {key}, {self._sequencer.{key}}")
-
-        # print("Registering param", key, value_or_processor)
 
     def register_dds_defaults(self, dds_name, on_gui=True):
-        laser_name = dds_name.split('_')[1]
+        laser_name = '_'.join(dds_name.split('_')[1:])
         freq_name = f'freq_{laser_name}'
         att_name = f'att_{laser_name}'
         if on_gui:
             self.register_parameter(freq_name,
                                     NumberValue(default=0.e6, unit='MHz'))
             self.register_parameter(att_name,
-                                    NumberValue(default=30, unit='dB'))
+                                    NumberValue(default=30., unit='dB'))
         else:
             self.register_parameter(freq_name, 0.)
-            self.register_parameter(att_name, 30)
+            self.register_parameter(att_name, 30.)
 
 
 class ParamNotDefined(Exception):
@@ -130,10 +128,53 @@ class ParameterDatabase:
     def get_param_reference(self, name):
         return eval(f'self._sequencer.{name}')
 
+    def get_sequence_prefix(self, sequence_name):
+        prefix = ''
+
+        if isinstance(sequence_name, str):
+            _name = sequence_name
+        else:
+            _name = sequence_name.name
+
+        try:
+            prefix = re.sub('[^A-Z]', '', _name)
+        except Exception as e:
+            print(e)
+            pass
+        return prefix
+
+    def update_single_parameter(self, device_name, value, sequence=None):
+        self.deserialize()
+        sequence_prefix = self.get_sequence_prefix(sequence)
+
+        for d in self._database.get('device_params'):
+            k = d.device_name
+            v = d.value
+            if k == f'{sequence_prefix}_{device_name}':
+                v = value
+            self._registered_params[k] = v
+
+        self._database['device_params'] = [
+             Parameter(k, v) for k, v in self._registered_params.items()]
+        self.serialize()
+        print('Direct update')
+
     def save_registered_parameters(self, sequence):
+        self.deserialize()
+        sequence_prefix = re.sub('[^A-Z]', '', sequence.name)
+
+        for d in self._database.get('device_params'):
+            k = d.device_name
+            v = d.value
+            if k.startswith(sequence_prefix):
+                continue
+            # Use latest DB value
+            self._registered_params[k] = v
+
         self._database['device_params'] = [
             Parameter(k, v) for k, v in self._registered_params.items()]
         self.serialize()
+        print('Parameter DB Updated!')
 
     def serialize(self):
         with open(self.db_file_path, 'w+') as f:
@@ -157,7 +198,7 @@ class ParameterDatabase:
         sequence_name = sequence.name
         if sequence.is_subsequence:
             sequence_trace = sequence
-            while(sequence_trace.root != sequence_trace):
+            while (sequence_trace.root != sequence_trace):
                 sequence_name = sequence_trace.root.name
                 sequence_trace = sequence_trace.root
         return sequence_name
@@ -201,7 +242,6 @@ class ParameterDatabase:
                 global_args[k] = v
 
             for key, value_or_processor in self._registered_params.items():
-                # print('@@@', key, value_or_processor)
                 arguments[key] = value_or_processor
                 global_args[key] = value_or_processor
 
@@ -216,46 +256,8 @@ class ParameterDatabase:
         try:
             arguments = {p.device_name: p.value
                          for p in self._database.get('device_params')}
-
             for k, v in arguments.items():
                 self._registered_params[k] = v
             # print(self._registered_params)
         except Exception:
             pass
-
-    # def register_scan_param(self, key, start, stop, npoints, *, show='auto',
-    #                         randomize=False, seed=None, min=None, max=None,
-    #                         interface_step=None, unit="",
-    #                         scale=None, precision=2):
-    #         self.register_param(
-    #             key,
-    #             Scannable(
-    #                 default=RangeScan(
-    #                     start=start,
-    #                     stop=stop,
-    #                     npoints=npoints,
-    #                     randomize=randomize,
-    #                     seed=seed),
-    #                 global_min=min,
-    #                 global_max=max,
-    #                 global_step=interface_step,
-    #                 unit=unit,
-    #                 scale=scale,
-    #                 precision=precision),
-    #             show=show)
-
-    # def select_scan_param(self, key):
-    #     # TODO
-    #     # Fixa questa functione. Non va se non ho salvato il parametro nel
-    #     # database...
-    #     # param = self.get_param(key)
-    #     # if param is None:
-    #     #     raise ParamNotDefined(key)
-    #     # else:
-    #     self._sequencer._scan_param_key = key
-
-    # def update_param(self, key: str, value: int|float|str) -> None:
-    #     p = self.get_param(key)
-    #     if p is not None:
-    #         p.previous_value = p.value
-    #         p.value = value

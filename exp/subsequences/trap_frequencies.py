@@ -1,10 +1,12 @@
-from core.experiment_interface import ExperimentInterface, reimplement
+from core.experiment_interface import ExperimentInterface, override
+from core.sideband_config import Sideband
 from artiq.experiment import NumberValue, EnumerationValue
-from artiq.language.units import *
+
+__author__ = 'Elia Perego, You-Wei Cheah'
 
 
 class TrapFrequencies(ExperimentInterface):
-    @reimplement
+    @override
     def exp_parameters(self):
         self.pm.register_parameter('RF_frequency',
                                    NumberValue(43e6, 'MHz'))
@@ -18,9 +20,6 @@ class TrapFrequencies(ExperimentInterface):
     @staticmethod
     def register_trap_sideband(pm):
         pm.register_parameter('sideband',
-                              EnumerationValue([
-                                  'radiofrequency',
-                                  'axial',
-                                  'radial_1',
-                                  'radial_2'
-                              ], default='axial'))
+                              EnumerationValue(
+                                  list(Sideband.fullname_map.keys()),
+                                  default=Sideband.default_type))

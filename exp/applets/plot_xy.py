@@ -80,13 +80,11 @@ class XYPlot(parent.Plot):
         }
     }  #: Specifies the style of the plot.
     axis_font = PyQt5.QtGui.QFont()
-    print('Initialize!!!!!!!!!!!!!!')       
-        
     started = False
 
-    def data_changed(self, data, metadata, persist, mod_buffer):                    
+    def data_changed(self, data, metadata, persist, mod_buffer):
         super().data_changed(data, metadata, persist, mod_buffer)
-        self.clean()            
+        self.clean()
 
     def load(self, data):
          # don't plot if not triggered
@@ -130,19 +128,22 @@ class XYPlot(parent.Plot):
 
     def validate(self):
         """Validate that the data can be plotted"""
-        return True
-        # try:
-        #     if not self.y.shape[0] == self.x.shape:
-        #         print("plot_xy applet: x and y shapes don't agree")
-        #         return False
-            
-        # except AttributeError:
-        #     return False
+        try:
+            shape = self.y.shape
+            if ((shape[0] != self.x.shape[0]) or
+                (shape[1] != self.y.shape[1])):
+                return False
+            else:
+                return True
+        except Exception:
+            return False
 
     def draw(self):
         """Plot the data"""
         # dimensions of the data
         shape = self.y.shape
+        if self.validate() is False:
+            self.clean()
 
         # draw title
         style = self.style['title']
@@ -161,9 +162,13 @@ class XYPlot(parent.Plot):
             # print('here', shape[1])
             # for i in range(shape[1]):
                 # print(i)
-        for i in range(shape[1]):
-            #print("Test", i, self.y, self.y.shape)
-            self.draw_series(i)
+        try:
+            for i in range(shape[1]):
+                #print("Test", i, self.y, self.y.shape)
+                self.draw_series(i)
+        except Exception:
+            return
+
 
         # draw axes
         axis_font = self.axis_font
@@ -172,6 +177,7 @@ class XYPlot(parent.Plot):
         # draw x axis
         x_axis = self.getAxis('bottom')
         x_axis.tickFont = axis_font
+
         # somehow tickTextOffset necessary to change tick font
         x_axis.setStyle(tickTextOffset=self.get_style('axes.tick_offset'))
         x_axis.enableAutoSIPrefix(False)
@@ -186,11 +192,11 @@ class XYPlot(parent.Plot):
             self.setLabel('left', self.y_label, units=self.y_units, **self.get_style("axes.label"))
 
     def draw_series(self, i):
-        
+
         x = self.x
         yy = np.transpose(self.y)
         y = yy[i]
-    
+
         # don't draw if all values are nan
         if not np.isnan(y).all():
             # style
@@ -201,6 +207,7 @@ class XYPlot(parent.Plot):
 
             # plot
             self.plot(x, y, pen=pen, symbol=symbol, size=size, symbolBrush=brush)
+
 
 def main():
     applet = SimpleApplet(XYPlot)

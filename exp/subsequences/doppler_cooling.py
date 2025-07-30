@@ -1,43 +1,42 @@
-from core.experiment_interface import ExperimentInterface, reimplement
-from artiq.experiment import NumberValue, parallel, kernel, delay
-from artiq.language.units import *
+from core.experiment_interface import ExperimentInterface, override
+from artiq.experiment import NumberValue, kernel
+from subsequences.sp_excitation import SPExcitation
+
+__author__ = 'Elia Perego, You-Wei Cheah'
 
 
 class DopplerCooling(ExperimentInterface):
-    @reimplement
-    def exp_devices(self):
-        self.dm.register_device('dds_866')
-        # self.dm.register_device('dds_854')
-        self.dm.register_device('dds_397')
 
-    @reimplement
+    @override
+    def exp_sequences(self):
+        self.register_sequence(SPExcitation(self))
+
+    @override
     def exp_parameters(self):
-        self.pm.register_dds_defaults('dds_866')
-        # self.pm.register_dds_defaults('dds_854')
         self.pm.register_dds_defaults('dds_397')
-        self.pm.register_parameter('duration', NumberValue(0, 'us'))
-        self.pm.register_parameter('repumper_duration', NumberValue(0, 'us'))
+        self.pm.register_dds_defaults('dds_854')
+        self.pm.register_dds_defaults('dds_866')
+
+        self.pm.register_parameter('duration', NumberValue(200.e-6, 'us'))
+        self.pm.register_parameter('additional_repump_duration',
+                                   NumberValue(100.e-6, 'us'))
+
+    @override
+    def exp_prepare(self):
+        # Assign values to not-scannable parameters
+        self.SPExcitation.duration = self.duration
+        self.SPExcitation.additional_repump_duration = \
+            self.additional_repump_duration
+
+        self.SPExcitation.att_397 = self.att_397
+        self.SPExcitation.freq_397 = self.freq_397
+
+        self.SPExcitation.att_854 = self.att_854
+        self.SPExcitation.freq_854 = self.freq_854
+
+        self.SPExcitation.att_866 = self.att_866
+        self.SPExcitation.freq_866 = self.freq_866
 
     @kernel
     def sequence(self):
-        # TODO
-        # without this delay it RTIO error
-        time = 9
-        delay(time * us)
-
-        self.root.dds_866.set_att(self.att_866)
-        self.root.dds_866.set(self.freq_866)
-        delay(time * us)
-
-        self.root.dds_397.set_att(self.att_397)
-        self.root.dds_397.set(self.freq_397)
-        delay(time * us)
-
-        # self.root.dds_854.set_att(self.att_854)
-        # self.root.dds_854.set(self.freq_854)
-        # delay(time * us)
-
-        with parallel:
-            self.root.dds_397.sw.pulse(self.duration)
-            self.root.dds_866.sw.pulse(self.repumper_duration)
-            # self.root.dds_854.sw.pulse(self.repumpers_duration)
+        self.SPExcitation.sequence()
