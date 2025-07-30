@@ -1,11 +1,14 @@
 from core.experiment_interface import ExperimentInterface
+from artiq.coredevice.exceptions import RTIOOverflow
 from artiq.language.scan import Scannable, RangeScan, NoScan
-from artiq.experiment import portable, kernel, rpc
+from artiq.language.units import ms, ns
+from artiq.experiment import delay, kernel, now_mu, portable, rpc
 from subsequences.ion_storage import IonStorage
 from subsequences.turn_off_all import TurnOffAll
 from time import time
 import numpy as np
-from artiq.language.units import *
+
+__author__ = 'Elia Perego, You-Wei Cheah'
 
 
 class Scan(ExperimentInterface):
@@ -13,6 +16,7 @@ class Scan(ExperimentInterface):
     enable_timing = True
     enable_turn_off_all = True
     enable_ion_storage = True
+    enable_line_triggering = False
 
     def initialize_experiment(self, *args, **kwargs):
         self._ready_to_run = False
@@ -21,6 +25,9 @@ class Scan(ExperimentInterface):
         self._n_scan_values = np.int32(0)
         self.n_shots = np.int32(0)
         self._scannable = []
+
+    def exp_devices(self):
+        self.dm.register_device('line_trigger')
 
     def exp_sequences(self):
         # Register sequences always available in an experiment
@@ -118,6 +125,11 @@ class Scan(ExperimentInterface):
 
         # n_shots loop of sequence()
         for n in range(n_shots):
+            if self.root.enable_line_triggering:
+                status = self._check_line_trigger_status()
+                if status is False:
+                    self._idx_scan = self._n_scan_values
+                    return
 
             # Break realtime before running the sequence
             self.core.break_realtime()
@@ -260,3 +272,36 @@ class Scan(ExperimentInterface):
         ''' Callback function
         '''
         pass
+
+    @kernel
+    def _check_line_trigger_status(self):
+        threshold = 0
+        rise_duration = 18. * ms  # 1/60Hz = 16.6ms
+        self.core.break_realtime()
+        while threshold < 3:
+            edge_detect = self.line_trigger.gate_rising(rise_duration)
+            delay(100 * ns)
+            t_edge = self.line_trigger.timestamp_mu(edge_detect)
+            self.core.wait_until_mu(now_mu())
+
+            if t_edge < 0:
+                self.logger.warning("Line Trigger is on, but not received!")
+                threshold += 1
+                self.logger.warning(threshold)
+                self.logger.warning(self._n_scan_values)
+                self.logger.warning(self._idx_scan)
+                continue
+            try:
+                while self.line_trigger.timestamp_mu(now_mu()) >= 0:
+                    pass
+            except RTIOOverflow:
+                self.logger.warning('Overflow, disregarding')
+                pass
+
+            self.core.wait_until_mu(now_mu())
+            break
+
+        if threshold >= 3:
+            return False
+        else:
+            return True
