@@ -1,11 +1,14 @@
 from core.experiment_interface import ExperimentInterface
+from artiq.coredevice.exceptions import RTIOOverflow
 from artiq.language.scan import Scannable, RangeScan, NoScan
-from artiq.experiment import portable, kernel, rpc
+from artiq.language.units import ms, ns
+from artiq.experiment import delay, kernel, now_mu, portable, rpc
 from subsequences.ion_storage import IonStorage
 from subsequences.turn_off_all import TurnOffAll
 from time import time
 import numpy as np
-from artiq.language.units import *
+
+__author__ = 'Elia Perego, You-Wei Cheah'
 
 
 class Scan(ExperimentInterface):
@@ -122,11 +125,10 @@ class Scan(ExperimentInterface):
 
         # n_shots loop of sequence()
         for n in range(n_shots):
-
             if self.root.enable_line_triggering:
                 status = self._check_line_trigger_status()
                 if status is False:
-                    self._idx_scan = self._n_scan_values # EP CHANGE TO CANCEL SEQUENCE
+                    self._idx_scan = self._n_scan_values
                     return
 
             # Break realtime before running the sequence
@@ -274,11 +276,11 @@ class Scan(ExperimentInterface):
     @kernel
     def _check_line_trigger_status(self):
         threshold = 0
-        rise_duration = 18. * ms # 1/60Hz = 16.6ms
+        rise_duration = 18. * ms  # 1/60Hz = 16.6ms
         self.core.break_realtime()
         while threshold < 3:
             edge_detect = self.line_trigger.gate_rising(rise_duration)
-            delay (100 * ns)
+            delay(100 * ns)
             t_edge = self.line_trigger.timestamp_mu(edge_detect)
             self.core.wait_until_mu(now_mu())
 
