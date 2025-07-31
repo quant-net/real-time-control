@@ -1,8 +1,16 @@
-from artiq.experiment import *
+from artiq.experiment import (
+    BooleanValue,
+    EnumerationValue,
+    NoDefault,
+    NumberValue,
+    PYONValue,
+    Scannable,
+    StringValue
+)
+from dataclasses import asdict, dataclass, is_dataclass
 from pathlib import Path
 from sipyco import pyon
 
-from dataclasses import dataclass, asdict, is_dataclass
 import h5py
 import json
 import logging
@@ -115,7 +123,6 @@ class ParameterDatabase:
 
         self.db_file_path = Path(Path(__file__).parent.parent,
                                  'control', 'parameter_database.json')
-        # print(sequencer, self.db_file_path)
         self.deserialize()
         self.load_registered_parameters(self._sequencer)
 
@@ -258,6 +265,5 @@ class ParameterDatabase:
                          for p in self._database.get('device_params')}
             for k, v in arguments.items():
                 self._registered_params[k] = v
-            # print(self._registered_params)
         except Exception:
             pass
