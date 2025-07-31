@@ -31,7 +31,7 @@ class ParameterManager:
         return re.sub('[^A-Z]', '', self._sequencer.name)
 
     def set_full_name(self, key):
-        return '_'.join([self.name, key])
+        return '_'.join((self.name, key))
 
     def register_parameter(self, key, value_or_processor, tooltip=None):
         if isinstance(value_or_processor,
