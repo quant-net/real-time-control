@@ -1,5 +1,13 @@
-from artiq.experiment import *
-from dataclasses import dataclass, asdict, is_dataclass
+from artiq.experiment import (
+    BooleanValue,
+    EnumerationValue,
+    NoDefault,
+    NumberValue,
+    PYONValue,
+    Scannable,
+    StringValue
+)
+from dataclasses import asdict, dataclass, is_dataclass
 from pathlib import Path
 from sipyco import pyon
 
@@ -52,7 +60,7 @@ class ParameterManager:
                     value_or_processor.default_value = current_value
 
                 self.db.register_param(key_name_in_sequence, current_value)
-                self.logger.info(f"Registering param: {key}, {current_value}")
+                self.logger.info(f'Registering param: {key}, {current_value}')
         else:
             setattr(self._sequencer, key, value_or_processor)
             self.db.register_param(key, value_or_processor)
@@ -100,6 +108,7 @@ class ParameterJSONDecoder(json.JSONDecoder):
             db = Parameter(json_data.get('device_name'),
                            json_data.get('value'))
             return db
+
         return json_data
 
 
@@ -132,9 +141,9 @@ class ParameterDatabase:
 
         try:
             prefix = re.sub('[^A-Z]', '', _name)
-        except Exception as e:
-            print(e)
+        except Exception:
             pass
+
         return prefix
 
     def update_single_parameter(self, device_name, value, sequence=None):
@@ -151,7 +160,6 @@ class ParameterDatabase:
         self._database['device_params'] = [
              Parameter(k, v) for k, v in self._registered_params.items()]
         self.serialize()
-        print('Direct update')
 
     def save_registered_parameters(self, sequence):
         self.deserialize()
@@ -184,34 +192,7 @@ class ParameterDatabase:
             self._database = []
 
     def register_param(self, key, processor=None, group=None, show='auto'):
-        # Check if the parameter already exist
-
-        # (if show == 'auto' and
-        #  getattr(self._sequencer, key, None) is not None):
-        #     return
-        # if show is False:
-        #     self._sequencer._hidden_arguments[key] = True
-        #     return
-
-        # if hasattr(self._sequencer, key) or\
-        #     (hasattr(self._sequencer, key) and\
-        #     getattr(self._sequencer, key) is not None):
-        #     return
-        # pass
-        # print(key, processor.value)
         self._registered_params[key] = processor
-
-    #     # Assign the value stored in the database
-    #     param = self.get_param(key)
-    #     if param is None:
-    #         pass
-    #         # TODO
-    #         # Non funziona per liste di parametri come nel caso
-    #         # di uno scannable parameter
-    #         # p = Parameter(key, processor.default_value)
-    #         # self._database.append(p)
-    #     else:
-    #         setattr(self._sequencer, key, param.value())
 
     def get_root_sequence_name(self, sequence):
         sequence_name = sequence.name
@@ -278,73 +259,3 @@ class ParameterDatabase:
                 self._registered_params[k] = v
         except Exception:
             pass
-
-    # def register_scan_param(self, key, start, stop, npoints, *, show='auto',
-    #                         randomize=False, seed=None, min=None, max=None,
-    #                         interface_step=None, unit="",
-    #                         scale=None, precision=2):
-    #         self.register_param(
-    #             key,
-    #             Scannable(
-    #                 default=RangeScan(
-    #                     start=start,
-    #                     stop=stop,
-    #                     npoints=npoints,
-    #                     randomize=randomize,
-    #                     seed=seed),
-    #                 global_min=min,
-    #                 global_max=max,
-    #                 global_step=interface_step,
-    #                 unit=unit,
-    #                 scale=scale,
-    #                 precision=precision),
-    #             show=show)
-
-    # def select_scan_param(self, key):
-    #     # TODO
-    #     # Fixa questa functione. Non va se non ho salvato il
-    #     # parametro nel database...
-    #     # param = self.get_param(key)
-    #     # if param is None:
-    #     #     raise ParamNotDefined(key)
-    #     # else:
-    #     self._sequencer._scan_param_key = key
-
-    # def update_param(self, key: str, value: int|float|str) -> None:
-    #     p = self.get_param(key)
-    #     if p is not None:
-    #         p.previous_value = p.value
-    #         p.value = value
-
-# def main():
-#     pass
-#     # a = Parameter('a', 8.0)
-#     # b = Parameter('b', 3)
-#     # db = ParameterDatabase()
-#     # db._database.append(a)
-#     # db._database.append(b)
-#     # db.serialize()
-#     # db._database.clear()
-#     # print('database', db._database)
-#     # db.deserialize()
-#     # print('database', db._database)
-
-# if __name__ == "__main__":
-#     main()
-
-# from pathlib import Path
-# import time
-
-# DATASET_FOLDER = f'/home/quant-net/Experiments'
-
-# class DataPrinter:
-#     _experiment_path = ''
-
-#     def createExpDirectory(self):
-#         localtime = time.localtime()
-#         time_tag = time.strftime('%H%M_%S', localtime)
-#         day_tag = time.strftime('%Y%m%D', localtime)
-#         experiment_tag = self.__class__.__name__
-#         self._experiment_path = f'{DATASET_FOLDER}/
-#                                 {day_tag}/{experiment_tag}/{time_tag}'
-#         Path(self._experiment_path).mkdir(parents=True, exist_ok=True)
