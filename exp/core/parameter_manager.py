@@ -31,7 +31,7 @@ class ParameterManager:
         return re.sub('[^A-Z]', '', self._sequencer.name)
 
     def set_full_name(self, key):
-        return "_".join([self.name, key])
+        return '_'.join([self.name, key])
 
     def register_parameter(self, key, value_or_processor, tooltip=None):
         if isinstance(value_or_processor,
@@ -41,7 +41,6 @@ class ParameterManager:
             self.logger.debug(debug_msg)
 
             key_name_in_sequence = self.set_full_name(key)
-
             v = self.db._registered_params.get(key_name_in_sequence, None)
             self._sequencer.setattr_argument(key_name_in_sequence,
                                              value_or_processor,
@@ -61,7 +60,7 @@ class ParameterManager:
                     value_or_processor.default_value = current_value
 
                 self.db.register_param(key_name_in_sequence, current_value)
-                self.logger.info(f"Registering param: {key}, {current_value}")
+                self.logger.info(f'Registering param: {key}, {current_value}')
         else:
             setattr(self._sequencer, key, value_or_processor)
             self.db.register_param(key, value_or_processor)
@@ -89,13 +88,10 @@ class ParamNotDefined(Exception):
 class Parameter:
     device_name: str
     value: int | float | str
-    # previous_value: Optional[int | float | str] = None
 
 
 class ParameterJSONEncoder(json.JSONEncoder):
     def default(self, param):
-
-        print('!!!', param)
         if is_dataclass(param) and isinstance(param, Parameter):
             return asdict(param)
 
@@ -112,7 +108,7 @@ class ParameterJSONDecoder(json.JSONDecoder):
             db = Parameter(json_data.get('device_name'),
                            json_data.get('value'))
             return db
-        # print('test!!', db, json_data)
+
         return json_data
 
 
@@ -145,9 +141,9 @@ class ParameterDatabase:
 
         try:
             prefix = re.sub('[^A-Z]', '', _name)
-        except Exception as e:
-            print(e)
+        except Exception:
             pass
+
         return prefix
 
     def update_single_parameter(self, device_name, value, sequence=None):
@@ -164,7 +160,6 @@ class ParameterDatabase:
         self._database['device_params'] = [
              Parameter(k, v) for k, v in self._registered_params.items()]
         self.serialize()
-        print('Direct update')
 
     def save_registered_parameters(self, sequence):
         self.deserialize()
@@ -193,9 +188,7 @@ class ParameterDatabase:
             with open(self.db_file_path, 'r') as f:
                 self._database = json.load(f, cls=ParameterJSONDecoder)
 
-        except FileNotFoundError as e:
-            print('File not found', e)
-            print(__file__)
+        except FileNotFoundError:
             self._database = []
 
     def register_param(self, key, processor=None, group=None, show='auto'):
@@ -254,10 +247,9 @@ class ParameterDatabase:
 
             self.save_file(filename, _cache)
             self.save_file(global_filename, global_cache)
-            print(_cache)
 
-        except Exception as e:
-            print('!!!!!!!', filename, sequence, e)
+        except Exception:
+            pass
 
     def load_registered_parameters(self, sequence):
         try:
