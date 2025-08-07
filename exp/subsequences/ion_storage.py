@@ -1,5 +1,8 @@
 from core.experiment_interface import ExperimentInterface, override
-from artiq.experiment import BooleanValue, kernel, delay, ns
+from artiq.experiment import BooleanValue, delay, kernel, parallel
+from artiq.experiment import ns
+
+__author__ = 'Elia Perego, You-Wei Cheah'
 
 
 class IonStorage(ExperimentInterface):
@@ -9,7 +12,7 @@ class IonStorage(ExperimentInterface):
         self.dm.register_device('dds_397')
         try:
             self.dm.register_device('dds_397_far_detuned')
-        except:
+        except Exception:
             pass
 
     @override
@@ -18,7 +21,7 @@ class IonStorage(ExperimentInterface):
         self.pm.register_dds_defaults('dds_397')
         try:
             self.pm.register_dds_defaults('dds_397_far_detuned')
-        except:
+        except Exception:
             pass
         self.pm.register_parameter('enable_397_sos', BooleanValue(True))
 
@@ -39,7 +42,7 @@ class IonStorage(ExperimentInterface):
                 self.root.dds_397_far_detuned.set_att(self.att_397_far_detuned)
                 self.root.dds_397_far_detuned.set(self.freq_397_far_detuned)
                 delay(time * ns)
-            except:
+            except Exception:
                 pass
 
         with parallel:
@@ -51,7 +54,7 @@ class IonStorage(ExperimentInterface):
                 self.root.dds_397_far_detuned.sw.on()
             else:
                 self.root.dds_397_far_detuned.sw.off()
-        except:
+        except Exception:
             pass
 
         delay(time * ns)
