@@ -1,4 +1,4 @@
-from artiq.experiment import parallel, kernel, sequential, delay
+from artiq.experiment import kernel
 from core.experiment_interface import ExperimentInterface, override
 
 __author__ = 'Elia Perego, You-Wei Cheah'
