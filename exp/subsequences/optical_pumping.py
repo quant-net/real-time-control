@@ -1,9 +1,10 @@
 from core.experiment_interface import ExperimentInterface, override
 from artiq.experiment import NumberValue, parallel, kernel
-from artiq.language.units import *
 from subsequences.rabi_excitation import RabiExcitation
 from subsequences.trap_frequencies import TrapFrequencies
 from subsequences.repump_D import RepumpD
+
+__author__ = 'Elia Perego, You-Wei Cheah'
 
 
 class OpticalPumping(ExperimentInterface):
@@ -22,7 +23,6 @@ class OpticalPumping(ExperimentInterface):
 
         RabiExcitation.register_729_carrier(self.pm)
         TrapFrequencies.register_trap_sideband(self.pm)
-        # self.pm.db.save_registered_parameters(self)
 
     @override
     def exp_sequences(self):
