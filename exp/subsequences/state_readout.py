@@ -5,10 +5,11 @@ from artiq.experiment import (
     NumberValue,
     StringValue,
     EnumerationValue,
-    parallel,
-    kernel
+    delay,
+    kernel,
+    parallel
 )
-from artiq.language.units import *
+from artiq.language.units import dB, MHz, us
 from subsequences.pmt_counter import PmtCounter
 from subsequences.sp_excitation import SPExcitation
 from datasets.test_model import TestModel
@@ -89,7 +90,7 @@ class StateReadout(Scan):
         # Assign parameters
         self.SPExcitation.duration = self.readout_duration
         self.SPExcitation.repumper_extra_duration = \
-             self.additional_repump_duration
+            self.additional_repump_duration
 
         self.SPExcitation.att_397 = self.att_397
         self.SPExcitation.freq_397 = self.freq_397
@@ -105,7 +106,7 @@ class StateReadout(Scan):
 
     @kernel
     def sequence(self, idx_scan_value, scan_value, idx_shot):
-        self.core.break_realtime() # YWC needed to not have RTIO errors?
+        self.core.break_realtime()  # YWC needed to not have RTIO errors?
         # start doppler cooling hard-code block
         tmp_397 = self.SPExcitation.freq_397
         tmp_att_397 = self.SPExcitation.att_397
@@ -113,7 +114,7 @@ class StateReadout(Scan):
         self.SPExcitation.att_397 = 16.5 * dB
 
         self.SPExcitation.sequence()  # doppler cooling required here maybe?
-        delay (1 * us)
+        delay(1 * us)
         self.SPExcitation.freq_397 = tmp_397
         self.SPExcitation.att_397 = tmp_att_397
         # end doppler cooling hard-code block
