@@ -141,7 +141,7 @@ class SinusoidFit(FitHandler):
         p0 = [guess_amp, guess_freq, guess_phase, guess_offset]
 
         fitted_values, _ = curve_fit(self.function, x, y, p0=p0)
-        A, F, phi, C = fitted_values
+        A, f, phi, C = fitted_values
 
         self.fit_completed = True
         if is_print_results:
