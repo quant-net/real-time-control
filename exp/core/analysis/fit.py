@@ -121,3 +121,35 @@ class DriftTrackerPolyFit(FitHandler):
         # x: time
         # fit: tuple
         return np.polyval(fit, x)
+
+
+class SinusoidFit(FitHandler):
+    # YWC: Ported from ramsey_scan_wait_time
+    def __init__(self):
+        self.parameters = ('x', 'y')
+        super().__init__(self.function, self.parameters)
+
+    def function(self, x, A, f, phi, C):
+        return 0.5 * A * np.sin(2 * np.pi * f * x + phi) + C
+
+    def fit(self, x, y, is_print_results=False):
+        self.fit_completed = False
+        guess_freq = 2. #1./0.5
+        guess_amp = (np.max(y) - np.min(y)) / 2
+        guess_phase = 0.
+        guess_offset = np.mean(y)
+        p0 = [guess_amp, guess_freq, guess_phase, guess_offset]
+
+        fitted_values, _ = curve_fit(self.function, x, y, p0=p0)
+        A, f, phi, C = fitted_values
+
+        self.fit_completed = True
+        if is_print_results:
+            self.print_fits()
+
+        return {
+             'amplitude': np.abs(A),
+             'frequency': f,
+             'phase': phi,
+             'offset': C
+        }
