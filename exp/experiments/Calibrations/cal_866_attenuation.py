@@ -6,6 +6,8 @@ from subsequences.state_readout import StateReadout
 
 import numpy as np
 
+__author__ = 'Elia Perego, You-Wei Cheah'
+
 
 class Cal866AttenuationSinglePoint(ExperimentInterface):
 

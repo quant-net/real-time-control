@@ -6,6 +6,8 @@ from subsequences.doppler_cooling import DopplerCooling
 from subsequences.ion_storage import IonStorage
 from subsequences.state_readout import StateReadout
 
+__author__ = 'Elia Perego, You-Wei Cheah'
+
 
 class Cal866Freq(Scan, Experiment):
 
