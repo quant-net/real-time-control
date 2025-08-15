@@ -1,10 +1,10 @@
 from core.experiment_interface import override
 from core.scan import Scan
 from artiq.experiment import Experiment, kernel
+from artiq.language.units import ms
 from subsequences.doppler_cooling import DopplerCooling
 from subsequences.ion_storage import IonStorage
 from subsequences.state_readout import StateReadout
-from subsequences.turn_off_all import TurnOffAll
 
 
 class Cal866Freq(Scan, Experiment):
@@ -26,8 +26,14 @@ class Cal866Freq(Scan, Experiment):
         self.x_units = 'MHz'
         self.x_scale = 1.e6
 
+        # Override parameters
+        self.StateReadout.readout_mode = 'pmt_total_counts'
+        self.StateReadout.readout_duration = 100*ms
+        self.StateReadout.exp_per_point = 1
+        self.StateReadout.SPExcitation.att_866 = 23.
+
     @override
-    def analyze(self):
+    def exp_analyze(self):
         freq_866s = self.root.dataset.get('plots.x')
         total_counts = [n[0] for n in self.root.dataset.get('plots.y')]
         max_value = max(total_counts)
