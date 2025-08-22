@@ -1,5 +1,5 @@
 from artiq.experiment import delay, kernel
-from artiq.language.units import *
+from artiq.language.units import ms, us
 from pathlib import Path
 import json
 
@@ -15,8 +15,11 @@ class DeviceManager:
         self._device_names = {}
         self._device_by_class = {}
 
+        self._max_dac_channels = 32
+
         self.ad9910_sw_devices = []
         self.ad9910_cpld_only_devices = []
+        self.fastino_devices = []
         self.ttl_bidir_devices = []
         self.ttl_input_only_devices = []
         self.ttl_output_only_devices = []
@@ -25,6 +28,7 @@ class DeviceManager:
 
         self.cache_mapping = {
             'ad9910': self.ad9910_sw_devices,
+            'fastino': self.fastino_devices,
             'spimaster': self.spi_devices,
             'ttlinout': self.ttl_bidir_devices,
             'ttlout': self.ttl_output_only_devices,
@@ -37,7 +41,6 @@ class DeviceManager:
     def _upload_device_names(self):
         device_mappings_file_path = Path(Path(__file__).parent.parent,
                                          'control', 'device_names.json')
-
         try:
             with open(device_mappings_file_path) as f:
                 d = json.load(f)
@@ -124,3 +127,26 @@ class DeviceManager:
             dds.set()
             dds.sw.off()
             dds.cfg_sw(False)
+
+    @kernel
+    def init_zotino(self):
+        for z in self.zotino_devices:
+            i = 0
+            z.init()
+            delay(200 * us)
+            while i < self._max_dac_channels:
+                z.write_dac(i, 0)
+                i = i+1
+            z.load()
+
+    @kernel
+    def init_fastino(self):
+        for f in self.fastino_devices:
+            i = 0
+            f.init()
+            delay(200 * us)
+
+            while i < self._max_dac_channels:
+                f.set_dac(i, 0)
+                delay(100 * us)
+                i = i+1
