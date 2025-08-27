@@ -1,3 +1,4 @@
+from artiq.coredevice import urukul
 from artiq.experiment import delay, kernel
 from artiq.language.units import ms, us
 from pathlib import Path
@@ -28,6 +29,7 @@ class DeviceManager:
 
         self.cache_mapping = {
             'ad9910': self.ad9910_sw_devices,
+            'ad9910_cpld': self.ad9910_cpld_only_devices,
             'fastino': self.fastino_devices,
             'spimaster': self.spi_devices,
             'ttlinout': self.ttl_bidir_devices,
@@ -53,7 +55,9 @@ class DeviceManager:
     def register_device(self, name):
         # From the user friendly name, retrieves the device key defined
         # in device_db.py. dev_name = dds_729, dev_key = urukul0_ch0
-        dev_key = self._device_names[name]
+        dev_key = self._device_names.get(name)
+        if name.endswith('_cpld') and not dev_key:
+            dev_key = name
 
         # Checks device validity, and create the attribute
         # (eg "self.urukul0_ch0") if it doesn't exist yet.
@@ -66,16 +70,6 @@ class DeviceManager:
         # Wrap the device driver and assign it to _sequencer.
         dev_driver = eval(f'self._sequencer.{dev_key}')
         setattr(self._sequencer, name, dev_driver)
-
-        # dev_wrapper = _DeviceWrapper(self, dev_driver, name)
-        # setattr(self._sequencer, name, dev_wrapper)
-
-        # device_attrs = self._sequencer.get_device_db().get(dev_key)
-        # device_class = device_attrs.get('class')
-        # if device_class.lower() == 'ad9910' and hasattr(dev_driver, 'sw'):
-        #     dev_sw_wrapper = _DeviceWrapper(self, dev_driver.sw, name)
-        #     dev_sw_name = "ttl_" + name.split("_")[1]
-        #     setattr(self._sequencer, dev_sw_name, dev_sw_wrapper)
 
     def _setattr_device(self, dev_key: str) -> bool:
         if not self.check_valid_device(dev_key):
@@ -95,6 +89,7 @@ class DeviceManager:
             if ((args and 'channel' in args)
                     or (device_class == 'AD9910' and
                         args.get('sw_device'))
+                    or (device_class == 'CPLD')
                     or (device_class == 'Zotino')):
                 return True
         return False
@@ -104,6 +99,13 @@ class DeviceManager:
         device_attrs = self._sequencer.get_device_db().get(dev_name)
         device_class = device_attrs.get('class')
         self._device_by_class.setdefault(device_class, []).append(dev_name)
+        if device_class == 'AD9910':
+            try:
+                cpld_dev_name_prefix = dev_name.split('_')[0]
+                cpld_dev_name = f'{cpld_dev_name_prefix}_cpld'
+                self.register_device(cpld_dev_name)
+            except Exception as e:
+                self.logger.error(f'Unable to setup CPLD for urukuls {e}')
 
     def _track_devices_by_class(self):
         # Ex. AD9910, urukul0_ch0
@@ -112,6 +114,10 @@ class DeviceManager:
                 for k, v in self.cache_mapping.items():
                     if k == device_class.lower():
                         v.append(eval(f'self._sequencer.{d}'))
+                    elif k.endswith(device_class.lower()):
+                        ref = eval(f'self._sequencer.{d}')
+                        if ref not in v:
+                            v.append(ref)
 
         # Set true if there are AD9910s to initialize.
         self.initialize_ad9910 = len(self.ad9910_sw_devices) > 0
@@ -121,12 +127,24 @@ class DeviceManager:
 
     @kernel
     def init_DDS(self):
+        self.reset_DDS()
         for dds in self.ad9910_sw_devices:
             dds.init()
             delay(10 * ms)
             dds.set()
             dds.sw.off()
             dds.cfg_sw(False)
+
+    @kernel
+    def reset_DDS(self):
+        # Assert MASTER_RESET signal
+        delay(1 * ms)
+        for cpld in self.ad9910_cpld_only_devices:
+            cpld.cfg_write(cpld.cfg_reg | (1 << urukul.CFG_RST))
+            delay(100 * us)
+            cpld.cfg_write(cpld.cfg_reg & ~(1 << urukul.CFG_RST))
+            delay(5 * ms)
+            cpld.init()
 
     @kernel
     def init_zotino(self):
