@@ -1,5 +1,5 @@
 from core.analysis.fit import LorentzianFit
-from core.carrier.config import Carrier
+from core.carrier_config import Carrier
 from core.experiment_interface import override
 from experiments.spectrum import Spectrum
 
