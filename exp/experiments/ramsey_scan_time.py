@@ -1,6 +1,6 @@
 from artiq.experiment import Experiment, NumberValue
 from core.analysis.fit import SinusoidFit
-from core.carrier.config import Carrier
+from core.carrier_config import Carrier
 from core.experiment_interface import override
 from core.scan import Scan
 from datasets.test_model import TestModel
