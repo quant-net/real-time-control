@@ -23,7 +23,7 @@ class IonStorage(ExperimentInterface):
             self.pm.register_dds_defaults('dds_397_far_detuned')
         except Exception:
             pass
-        self.pm.register_parameter('enable_397_sos', BooleanValue(True))
+        self.pm.register_parameter('enable_397_sos', BooleanValue(False))
 
     @kernel
     def sequence(self):
