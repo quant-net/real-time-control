@@ -10,20 +10,11 @@ class IonStorage(ExperimentInterface):
     def exp_devices(self):
         self.dm.register_device('dds_866')
         self.dm.register_device('dds_397')
-        try:
-            self.dm.register_device('dds_397_far_detuned')
-        except Exception:
-            pass
 
     @override
     def exp_parameters(self):
         self.pm.register_dds_defaults('dds_866')
         self.pm.register_dds_defaults('dds_397')
-        try:
-            self.pm.register_dds_defaults('dds_397_far_detuned')
-        except Exception:
-            pass
-        self.pm.register_parameter('enable_397_sos', BooleanValue(False))
 
     @kernel
     def sequence(self):
@@ -37,24 +28,8 @@ class IonStorage(ExperimentInterface):
         self.root.dds_397.set(self.freq_397)
         delay(time * ns)
 
-        if self.enable_397_sos:
-            try:
-                self.root.dds_397_far_detuned.set_att(self.att_397_far_detuned)
-                self.root.dds_397_far_detuned.set(self.freq_397_far_detuned)
-                delay(time * ns)
-            except Exception:
-                pass
-
         with parallel:
             self.root.dds_397.sw.on()
             self.root.dds_866.sw.on()
-
-        try:
-            if self.enable_397_sos:
-                self.root.dds_397_far_detuned.sw.on()
-            else:
-                self.root.dds_397_far_detuned.sw.off()
-        except Exception:
-            pass
 
         delay(time * ns)
