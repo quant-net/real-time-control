@@ -16,6 +16,7 @@ class Scan(ExperimentInterface):
     enable_timing = True
     enable_turn_off_all = True
     enable_ion_storage = True
+    enable_ion_storage_397_sos = False
     enable_line_triggering = False
 
     def initialize_experiment(self, *args, **kwargs):
@@ -64,6 +65,9 @@ class Scan(ExperimentInterface):
         # Create a local 1d array where to save counts for a single scan value.
         self._single_scan_value_data = np.zeros(self.n_shots, dtype=np.int32)
         self.logger.info('created local data storage for single scan value')
+
+        # Support passing of 397_sos option to IonStorage
+        self.IonStorage.enable_397_sos = self.enable_ion_storage_397_sos
 
     def run(self):
         self.logger.info('Scan here')
