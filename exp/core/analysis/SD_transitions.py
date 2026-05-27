@@ -3,7 +3,41 @@ from fractions import Fraction
 import scipy.constants as const
 
 
+
+
 class EnergyLevel(object):
+    """
+    Represents an atomic energy level and its Zeeman sublevels in an external
+    magnetic field.
+
+    This class computes the Lande g-factor for a given electronic configuration
+    and uses it to determine the energy splitting of magnetic sublevels under
+    the influence of a magnetic field (Zeeman effect). Energies are expressed
+    in frequency units (Hz) via division by Planck's constant.
+
+    Attributes:
+        spectroscopic_notation (dict[str, int]):
+            Maps spectroscopic letter labels to their corresponding orbital
+            angular momentum quantum numbers:
+                'S' -> 0, 'P' -> 1, 'D' -> 2.
+
+        spectroscopic_notation_rev (dict[int, str]):
+            Reverse mapping from orbital angular momentum quantum numbers to
+            spectroscopic letter labels:
+                0 -> 'S', 1 -> 'P', 2 -> 'D'.
+
+        L (int):
+            Orbital angular momentum quantum number of the energy level.
+
+        sublevels_m (list[Fraction]):
+            List of all magnetic quantum numbers m_j for this level, ranging
+            from -J to +J in integer steps.
+
+        energy_scale (float):
+            The energy scaling factor per unit magnetic field per m_j sublevel,
+            computed as (g * mu_B / h). Expressed in Hz/T. For reference, this
+            is approximately 1.4 MHz/Gauss for the S_1/2 state of Ca+.
+    """
 
     spectoscopic_notation = {
         'S': 0,
@@ -17,23 +51,51 @@ class EnergyLevel(object):
         2 : 'D',
     }
 
-    def __init__(self, angular_momentum_l, total_angular_momentum_j, spin_s = '1/2'):
-        #convert spectroscopic notation to the spin number
+    def __init__(self, angular_momentum_l, total_angular_momentum_j,
+                 spin_s='1/2'):
+        """
+        Initialise an EnergyLevel instance.
+
+        Computes the Lande g-factor and enumerates all magnetic sublevels
+        m_j for the specified electronic configuration.
+
+        Args:
+            angular_momentum_l (int or str):
+                Orbital angular momentum quantum number L. Can be provided as
+                an integer (e.g. 0, 1, 2) or as a spectroscopic letter label
+                (e.g. 'S', 'P', 'D').
+            total_angular_momentum_j (str or Fraction):
+                Total angular momentum quantum number J, provided as a string
+                fraction (e.g. '1/2', '5/2').
+            spin_s (str or Fraction, optional):
+                Electron spin quantum number S. Defaults to '1/2', appropriate
+                for a single valence electron system such as Ca+.
+        """
+        # Convert spectroscopic notation string to integer if necessary
         if type(angular_momentum_l) == str:
             angular_momentum_l = self.spectoscopic_notation[angular_momentum_l]
+
         total_angular_momentum_j = Fraction(total_angular_momentum_j)
         spin_s = Fraction(spin_s)
+
         S = spin_s
         self.L = L = angular_momentum_l
         J = total_angular_momentum_j
-        lande_factor =  self.lande_factor(S, L, J)
-        #sublevels are found, 2* self.J is always an integer, so can use numerator
-        self.sublevels_m =  [-J + i for i in range( 1 + (2 * J).numerator)]
-        self.energy_scale = (lande_factor * const.value('Bohr magneton') / const.h) #1.4 MHz / gauss
+
+        lande_factor = self.lande_factor(S, L, J)
+
+        # Enumerate all magnetic sublevels from -J to +J.
+        # 2*J is always an integer, so .numerator gives the correct step count.
+        self.sublevels_m = [-J + i for i in range(1 + (2 * J).numerator)]
+
+        # Energy scale in Hz per Tesla per unit m_j: g * mu_B / h
+        # (~1.4 MHz/Gauss for the S_1/2 state of Ca+)
+        self.energy_scale = (lande_factor * const.value('Bohr magneton')
+                             / const.h)
 
     def lande_factor(self, S, L ,J):
         '''computes the lande g factor'''
-        g = Fraction(3,2) + Fraction( S * (S + 1) - L * (L + 1) ,  2 * J*(J + 1))
+        g = Fraction(3,2) + Fraction(S * (S + 1) - L * (L + 1),  2 * J*(J + 1))
         return g
 
     def magnetic_to_energy(self, B):
@@ -67,7 +129,7 @@ class EnergyLevel_CA_ion(EnergyLevel):
         return g
 
 
-class sdTransitions(object):
+class SDTransitions(object):
     S = EnergyLevel_CA_ion('S', '1/2')
     D = EnergyLevel_CA_ion('D', '5/2')
     allowed_transitions = [0,1,2]
@@ -113,21 +175,3 @@ class sdTransitions(object):
     def str_to_fractions(self, inp):
         #takes S-1/2D5+1/2 and converts to Fraction(-1/2), Fraction(1/2)
         return Fraction(inp[1:5]), Fraction(inp[6:10])
-
-
-class fitter(object):
-    # Extrapolation to be done here
-    order = 1
-
-    def fit(self, x, y):
-        '''given two inputs x and y returns a polynomail fit'''
-        #if the length of inputs is not sufficient, will avoid erros by decreasing the order of fitting
-        #returns highest order as first element
-        fit_order = min(self.order, x.size - 1)
-        fit = numpy.polyfit(x, y, deg = fit_order)
-        ans = numpy.zeros(self.order + 1)
-        ans[(self.order - fit_order):] = fit
-        return ans
-
-    def evaluate(self, fit, x):
-        return numpy.polyval(fit, x)
