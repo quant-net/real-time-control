@@ -110,7 +110,7 @@ class CalOpticalPumping(Scan, Experiment):
             idx_shot (int):         Index of the current shot within the scan point.
 
         Returns:
-            int | float: D-state population or PMT counts as returned by StateReadout.
+            int: PMT counts as returned by StateReadout.
         """
         self.StatePreparation.OpticalPumping.att_854 = scan_value
         self.StatePreparation.sequence()
