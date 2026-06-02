@@ -67,7 +67,7 @@ class Cal397Freq(Scan, Experiment):
     @kernel
     def sequence(self, idx_scan_value, scan_value, idx_shot):
         """
-        Hardware sequence executed on the ARTIQ core device for each scan point.
+        Scan sequence executed on the ARTIQ kernel for each scan point.
 
         Sets the 397 nm laser to the current scan frequency, runs the StateReadout
         subsequence, and returns the resulting PMT count.

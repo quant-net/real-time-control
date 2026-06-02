@@ -153,7 +153,7 @@ class Cal397Att(Scan, Experiment):
     @kernel
     def sequence(self, idx_scan_value, scan_value, idx_shot):
         """
-        Scan sequence executed on the ARTIQ kernel
+        Scan sequence executed on the ARTIQ kernel for each scan point.
 
         Both shots begin with the same DDS configuration:
             - dds_397 set to freq_397 and attenuated to the current scan value.
