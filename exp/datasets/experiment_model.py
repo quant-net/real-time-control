@@ -4,7 +4,7 @@ from datasets.fit_model import FitModel
 import logging
 import numpy as np
 
-class TestModel(Model):
+class ExperimentModel(Model):
     # datasets
     namespace = ''                     #: Dataset key under which all datasets are created
     mirror_namespace = 'current_scan'  #: Dataset key under which all datasets are mirrored -- datasets under this key are plotted by the current scan applet

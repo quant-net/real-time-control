@@ -4,7 +4,7 @@ from artiq.experiment import Experiment, NumberValue, parallel, kernel, delay
 from artiq.language.units import ns
 from subsequences.pmt_counter import PmtCounter
 from subsequences.sp_excitation import SPExcitation
-from datasets.test_model import TestModel
+from datasets.experiment_model import ExperimentModel
 
 __author__ = 'Elia Perego, You-Wei Cheah'
 
@@ -38,21 +38,21 @@ class DifferentialReadout(Scan, Experiment):
         x_units = getattr(self.root, 'x_units', '')
         x_scale = getattr(self.root, 'x_scale', 1)
 
-        self.dataset_model = TestModel(self,
-                                       namespace=f'{self.root.name}',
-                                       mirror=True,
-                                       broadcast=True,
-                                       save=True,
-                                       persist=True,
-                                       enable_histograms=True,
-                                       enable_fit=True,
-                                       x_label=x_label,
-                                       x_units=x_units,
-                                       x_scale=x_scale,
-                                       y_label='Population',
-                                       y_units='',
-                                       plot_title=f'{self.root.name}')
-        self.register_dataset(self.dataset_model)
+        self.exp_model = ExperimentModel(self,
+                                         namespace=f'{self.root.name}',
+                                         mirror=True,
+                                         broadcast=True,
+                                         save=True,
+                                         persist=True,
+                                         enable_histograms=True,
+                                         enable_fit=True,
+                                         x_label=x_label,
+                                         x_units=x_units,
+                                         x_scale=x_scale,
+                                         y_label='Population',
+                                         y_units='',
+                                         plot_title=f'{self.root.name}')
+        self.register_dataset(self.exp_model)
 
         # Assign values to not-scannable parameters
         self.SPExcitation.duration = self.readout_duration

@@ -1,4 +1,4 @@
-from core.analysis.SD_transitions import sdTransitions, fitter
+from core.analysis.SD_transitions import SDTransitions
 from core.carrier_config import Carrier
 
 from datasets.hist_model import HistModel
@@ -34,8 +34,7 @@ class SDTrackerModel(Model):
 
     def build(self, bind=True, **kwargs):
 
-        self.sd_transitions = sdTransitions()
-        # self.fitter = fitter()
+        self.sd_transitions = SDTransitions()
         self.t_measure_line_center = np.array([])
         self.line_center = np.array([])
         self.t_measure_B = np.array([])

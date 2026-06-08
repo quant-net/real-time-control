@@ -2,7 +2,7 @@ from artiq.experiment import Experiment, NumberValue, rpc
 from core.carrier_config import Carrier
 from core.experiment_interface import override
 from core.scan import Scan
-from datasets.test_model import TestModel
+from datasets.experiment_model import ExperimentModel
 from datetime import datetime
 
 import csv
@@ -43,23 +43,23 @@ class RamseyCalibration(Scan, Experiment):
         self.start_time = now.strftime('%H%M')
 
         # Register dataset
-        self.dataset_model = TestModel(self,
-                                       namespace=f'{self.root.name}',
-                                       mirror=True,
-                                       broadcast=True,
-                                       save=True,
-                                       persist=True,
-                                       enable_histograms=True,
-                                       enable_fit=True,
-                                       x_label=self.x_label,
-                                       x_units=self.x_units,
-                                       x_scale=self.x_scale,
-                                       y_label='Population',
-                                       y_units='',
-                                       plot_title=f'{self.root.name}')
+        self.exp_model = ExperimentModel(self,
+                                         namespace=f'{self.root.name}',
+                                         mirror=True,
+                                         broadcast=True,
+                                         save=True,
+                                         persist=True,
+                                         enable_histograms=True,
+                                         enable_fit=True,
+                                         x_label=self.x_label,
+                                         x_units=self.x_units,
+                                         x_scale=self.x_scale,
+                                         y_label='Population',
+                                         y_units='',
+                                         plot_title=f'{self.root.name}')
 
         self.root.n_x_values = 1000
-        self.register_dataset(self.dataset_model)
+        self.register_dataset(self.exp_model)
 
     def initialize_exp_params_dict(self):
         param_dict = {}
