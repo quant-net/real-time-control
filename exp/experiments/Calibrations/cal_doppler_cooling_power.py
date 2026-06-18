@@ -3,7 +3,6 @@ from core.scan import Scan
 from artiq.experiment import Experiment, kernel
 from subsequences.state_readout import StateReadout
 from subsequences.turn_off_all import TurnOffAll
-from artiq.language.units import *
 
 
 class CalDopplerCoolingPower(Scan, Experiment):
