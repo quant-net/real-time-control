@@ -11,13 +11,32 @@ import time
 
 
 class DriftTrackerHandler(ExperimentInterface, Experiment):
+    """
+    Experiment interface for the SD drift tracker.
+
+    DriftTrackerHandler registers tracker parameters, stores timestamped line
+    center and B-field measurements in SDTrackerModel, updates the live plot
+    datasets, and keeps a polynomial fit for evaluating the current carrier
+    frequencies.
+    """
 
     model = None
 
     def set_lines(self, lines):
-        '''
-        Takes the names and frequencies of two lines and performs tracking
-        '''
+        """
+        Track drift from two measured transition lines.
+
+        Args:
+            lines (sequence): Two ``(line_name, frequency)`` pairs.
+
+        Returns:
+            tuple|None: ``(t_measure, B, freq)`` when lines are valid, otherwise
+            None if the line names are not initialized.
+
+        Raises:
+            Exception: If the input does not contain two distinct known
+                       transition lines.
+        """
         if not len(lines) == 2:
             raise Exception("Please provide measurement for two lines")
 
@@ -40,7 +59,20 @@ class DriftTrackerHandler(ExperimentInterface, Experiment):
         return self.set_measurements_with_bfield_and_line_center(B, freq)
 
     def set_measurements_with_bfield_and_line_center(self, B, freq):
-        '''takes the Bfield and the line center and sets up tracking'''
+        """
+        Store a B-field and line center measurement for tracking.
+
+        Args:
+            B (float): Magnetic field value derived from the measurement.
+            freq (float): Line center frequency.
+
+        Returns:
+            tuple: ``(t_measure, B, freq)`` written to the tracker model.
+
+        Side effects:
+            Appends the current timestamp to the in-memory tracker arrays and
+            calls update_model() to mutate datasets, plots, and fit values.
+        """
 
         print('set_measurements_with_bfield_and_line_center', B, freq)
 
@@ -57,6 +89,13 @@ class DriftTrackerHandler(ExperimentInterface, Experiment):
 
     @override
     def exp_parameters(self):
+        """
+        Register drift tracker datasets and GUI parameters.
+
+        Creates the SDTrackerModel, initializes persistent datasets for
+        top-level experiments, and registers the line, frequency, B-field,
+        line center, removal, and fitting controls used by analyze().
+        """
         # Model initialization
         self.model = SDTrackerModel(self)
         if not self.is_subsequence:
@@ -110,6 +149,13 @@ class DriftTrackerHandler(ExperimentInterface, Experiment):
 
     @override
     def analyze(self):
+        """
+        Apply the selected drift tracker update after an experiment.
+
+        If use_remove_index is enabled, removes the selected point and refreshes
+        the fit and plot datasets. Otherwise, records either the explicit
+        B-field/line-center values or the pair of measured transition lines.
+        """
         if self.is_subsequence:
             return
 
@@ -171,6 +217,16 @@ class DriftTrackerHandler(ExperimentInterface, Experiment):
             self.set_lines(arg)
 
     def update_model(self, results):
+        """
+        Write a tracker measurement into datasets and refresh derived data.
+
+        Args:
+            results (tuple): ``(t_measure, B, freq)`` measurement values.
+
+        Side effects:
+            Mutates center_frequencies, B_field, T_measure, plot datasets, and
+            the saved fit parameters.
+        """
         # EP JUST COPYING OLD ANALYZE FUNC. Not sure about code
 
         # Get the datasets
@@ -209,6 +265,16 @@ class DriftTrackerHandler(ExperimentInterface, Experiment):
         self.fit()
 
     def fit(self):
+        """
+        Fit stored line center measurements.
+
+        Uses the populated entries in center_frequencies and T_measure to
+        compute the current DriftTrackerPolyFit coefficients. If there are no
+        measurements, stores a zero fit.
+
+        Side effects:
+            Sets the model's fit dataset and refreshes current carrier values.
+        """
         try:
             center_frequencies = self.model.get_dataset(
                 f'{self.model.namespace}.center_frequencies', archive=False)
@@ -248,6 +314,12 @@ class DriftTrackerHandler(ExperimentInterface, Experiment):
         self.get_current_carriers()
 
     def evaluate_center_frequency(self):
+        """
+        Evaluate the current line center from the stored fit.
+
+        Returns:
+            float: Extrapolated line center frequency at the current UTC time.
+        """
         fit_handler = DriftTrackerPolyFit()
         current_time = time.mktime(time.gmtime())
         if self.model.exists('fit'):
@@ -261,6 +333,13 @@ class DriftTrackerHandler(ExperimentInterface, Experiment):
         return extrapolated_center_frequency
 
     def get_current_carriers(self):
+        """
+        Calculate current carrier frequencies from the latest tracker state.
+
+        Returns:
+            dict: Mapping of carrier transition names to frequencies. Returns
+            an empty dict when the tracker has no stored B-field measurement.
+        """
         B_field = self.model.get_dataset(f'{self.model.namespace}.B_field',
                                          archive=False)
 
@@ -285,6 +364,17 @@ class DriftTrackerHandler(ExperimentInterface, Experiment):
         return lines
 
     def plot(self, sdTracker, moving_window_size):
+        """
+        Populate live plot datasets from cached drift tracker data.
+
+        Args:
+            sdTracker: Tracker object containing cached time and line center
+                       arrays.
+            moving_window_size (int): Number of recent points to display.
+
+        Side effects:
+            Mutates the plot datasets through SDTrackerModel.mutate_plot().
+        """
         # TODO: Draw extrapolate line
         start_i = 0
         n_points = len(sdTracker.t_measure_line_center)
@@ -306,6 +396,16 @@ class DriftTrackerHandler(ExperimentInterface, Experiment):
                 break
 
     def remove_point(self, index):
+        """
+        Remove a stored drift tracker point by index.
+
+        Args:
+            index (int): Measurement index to delete from the stored arrays.
+
+        Side effects:
+            Sets updated center_frequencies, B_field, and T_measure datasets,
+            recomputes the fit, and updates the live plot datasets.
+        """
         try:
             center_frequencies = self.model.get_dataset(
                 f'{self.model.namespace}.center_frequencies', archive=False)

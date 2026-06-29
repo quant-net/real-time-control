@@ -1,21 +1,62 @@
+"""
+Histogram plot applet for ARTIQ datasets.
+
+The applet draws histogram-style y values against optional bin boundary x
+values. It supports dataset-provided plot titles, axis labels, and x-axis
+scaling through the ARTIQ TitleApplet wrapper.
+"""
+
 # import PyQt5  # make sure pyqtgraph imports Qt5
 import pyqtgraph
 from artiq.applets.simple import TitleApplet
 
 
 class HistogramPlot(pyqtgraph.PlotWidget):
+    """
+    Pyqtgraph widget for displaying histogram datasets.
+
+    HistogramPlot reads y values and optional bin boundaries from applet
+    datasets, clears the previous display, and draws a filled step plot when
+    the x and y dimensions are compatible.
+    """
+
     labelStyle = {
         'font-size': '12pt',
         'font-bolt': 'True'
     }
 
     def __init__(self, args, req):
+        """
+        Initialize the histogram plot widget.
+
+        Args:
+            args: Applet command line arguments.
+            req: Request handle supplied by the applet runner. Currently unused.
+
+        Side effects:
+            Applies pyqtgraph global foreground and background colors.
+        """
         pyqtgraph.setConfigOption('background', 'w')
         pyqtgraph.setConfigOption('foreground', 'k')
         pyqtgraph.PlotWidget.__init__(self)
         self.args = args
 
     def data_changed(self, data, mods, title, arg1, arg2):
+        """
+        Redraw the histogram after dataset updates.
+
+        Args:
+            data: Dataset mapping supplied by the applet runner.
+            mods: Dataset modification metadata.
+            title: Title argument supplied by TitleApplet. Replaced by the
+                plot_title dataset when present.
+            arg1: Additional applet callback argument.
+            arg2: Additional applet callback argument.
+
+        Side effects:
+            Clears the plot, draws a step histogram, and updates title and axis
+            labels when x and y dimensions match.
+        """
 
         title = ''
         try:
@@ -61,27 +102,38 @@ class HistogramPlot(pyqtgraph.PlotWidget):
             print("Plot Hist: x and y dimensions don't agree")
 
     def load(self, data):
-        """Load the data from datasets"""
+        """
+        Load histogram data.
+
+        Args:
+            data: Dataset mapping supplied by the applet runner.
+        """
         pass
 
     def reshape(self):
-        """Reshape data into the correct dimension"""
+        """Reshape histogram data into the dimensions expected by draw()."""
         pass
 
     def clean(self):
-        """Clean the data so it can be plotted"""
+        """Clean histogram data before validation and drawing."""
         pass
 
     def validate(self):
-        """Validate the data can be plotted"""
+        """
+        Validate histogram data.
+
+        Returns:
+            bool|None: False to skip drawing, otherwise a truthy value or None.
+        """
         pass
 
     def draw(self):
-        """Plot the data"""
+        """Draw the current histogram data."""
         pass
 
 
 def main():
+    """Run HistogramPlot as the applet entry point."""
     applet = TitleApplet(HistogramPlot)
     applet.add_dataset("y", "Y values")
     applet.add_dataset("x", "Bin boundaries", required=False)
