@@ -1,7 +1,6 @@
 from datasets.model import Model
 from datasets.hist_model import HistModel
 import numpy as np
-from math import *
 import logging
 
 __author__ = 'Elia Perego, You-Wei Cheah'
