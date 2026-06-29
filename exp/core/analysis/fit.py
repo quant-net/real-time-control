@@ -135,7 +135,7 @@ class SinusoidFit(FitHandler):
 
     def fit(self, x, y, is_print_results=False):
         self.fit_completed = False
-        guess_freq = 2. #1./0.5
+        guess_freq = 2.
         guess_amp = (np.max(y) - np.min(y)) / 2
         guess_phase = 0.
         guess_offset = np.mean(y)

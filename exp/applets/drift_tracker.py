@@ -1,3 +1,11 @@
+"""
+Qt/matplotlib applet for visualizing drift tracker datasets.
+
+The applet creates the plot window used by the SD drift tracker. It owns the
+matplotlib figure, axes, toolbar, and refresh hook used to display line center
+and B-field drift data as the backing datasets change.
+"""
+
 from PyQt5 import QtGui
 from PyQt5.QtWidgets import QMainWindow
 import matplotlib.gridspec as gridspec
@@ -8,12 +16,32 @@ from matplotlib.figure import Figure
 
 
 class DriftTracker(QMainWindow):
+    """
+    Main window for the SD drift tracker plot applet.
+
+    DriftTracker builds the window layout and stores the matplotlib state used
+    by the applet runner when drift tracker datasets are updated.
+    """
+
     def __init__(self, args, req):
+        """
+        Initialize the applet window and request handle.
+
+        Args:
+            args: Applet runner arguments. Currently unused.
+            req: Request handle supplied by the applet runner.
+        """
         super().__init__()
         self.setup()
         self.req = req
 
     def create_layout(self):
+        """
+        Create the top-level applet layout.
+
+        The drift plots span the top of the window. Control widgets and the
+        spectrum layout are placed below them.
+        """
         layout = QtGui.QGridLayout()
         plot_layout = self.create_drift_layout()
         widget_layout = self.create_widget_layout()
@@ -24,6 +52,13 @@ class DriftTracker(QMainWindow):
         self.setLayout(layout)
 
     def create_drift_layout(self):
+        """
+        Create the line center and B-field drift plot area.
+
+        Side effects:
+            Creates the matplotlib figure, canvas, axes, toolbar, and line
+            containers used by later plot updates.
+        """
         layout = QtGui.QVBoxLayout()
         self.fig = Figure()
         # self.fig.patch.set_facecolor("moccasin") EWWW
@@ -54,11 +89,21 @@ class DriftTracker(QMainWindow):
         return layout
 
     def data_changed(self, data, metadata, persist, mod_buffer):
+        """
+        Refresh the applet after incoming dataset changes.
+
+        Args:
+            data: Updated dataset data from the applet runner.
+            metadata: Dataset metadata.
+            persist: Dataset persistence flag.
+            mod_buffer: Dataset modification buffer.
+        """
         super().data_changed(data, metadata, persist, mod_buffer)
         self.clean()
 
 
 def main():
+    """Run DriftTracker as the applet entry point."""
     applet = DriftTracker
     applet.run()
 

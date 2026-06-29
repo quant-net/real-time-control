@@ -26,7 +26,7 @@ class Model(HasEnvironment):
 
     def build(self, bind=True, **kwargs):
         '''
-        Function called when the istance of Model is created.
+        Function called when the instance of Model is created.
         Build the model.
 
         :param namespace: Tokened namespace of the model. All dataset keys
