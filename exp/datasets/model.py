@@ -2,8 +2,18 @@ from artiq.experiment import NoDefault, HasEnvironment
 import numpy as np
 import logging
 
+__author__ = 'Elia Perego, You-Wei Cheah'
+
 
 class Model(HasEnvironment):
+    """
+    Base helper for namespaced ARTIQ dataset access.
+
+    Model prefixes dataset keys with a primary namespace, optionally mirrors
+    writes to a live namespace, and keeps local attribute copies for dataset
+    mutation workflows used by experiment, scan, histogram, and fit models.
+    """
+
     namespace = ""
     mirror_namespace = "current"
     #: Set to True to enable dataset mirroring or
