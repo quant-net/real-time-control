@@ -104,15 +104,6 @@ class EnergyLevel(object):
         return zip(self.sublevels_m, energies, representations)
 
     def frac_to_string(self, sublevel):
-        """
-        Convert a magnetic sublevel into an SD transition label fragment.
-
-        Args:
-            sublevel (Fraction): Magnetic quantum number.
-
-        Returns:
-            str: Spectroscopic label with explicit sign, such as 'S+1/2'.
-        """
         # Helper class for converting energy levels to strings
         sublevel = str(sublevel)
         if not sublevel.startswith('-'):
@@ -128,17 +119,6 @@ class EnergyLevel_CA_ion(EnergyLevel):
     '''
 
     def lande_factor(self, S, L, J):
-        """
-        Return measured Ca+ Lande g-factors for supported S and D states.
-
-        Args:
-            S (Fraction): Spin quantum number.
-            L (Fraction): Orbital angular momentum quantum number.
-            J (Fraction): Total angular momentum quantum number.
-
-        Returns:
-            float: Measured g-factor for the requested state.
-        """
         g_factor_S = 2.00225664  # Eur Phys JD 25 113-125
         g_factor_D = 1.2003340   # PRL 102, 023002 (2009)
         if S == Fraction('1/2') and L == Fraction('0') and J == Fraction('1/2'):
@@ -149,25 +129,11 @@ class EnergyLevel_CA_ion(EnergyLevel):
 
 
 class SDTransitions(object):
-    """
-    Compute S-D transition labels and Zeeman-shifted energies for Ca+.
-
-    The helper enumerates allowed transitions between S1/2 and D5/2 magnetic
-    sublevels, converts transition labels to magnetic quantum numbers, and
-    solves for magnetic field and zero-field offset from two measured lines.
-    """
-
     S = EnergyLevel_CA_ion('S', '1/2')
     D = EnergyLevel_CA_ion('D', '5/2')
     allowed_transitions = [0, 1, 2]
 
     def transitions(self):
-        """
-        Return all allowed S-D transition labels at zero magnetic field.
-
-        Returns:
-            list[str]: Transition labels such as 'S-1/2D-5/2'.
-        """
         transitions = []
         for m_s, E_s, repr_s in self.S.magnetic_to_energy(0):
             for m_d, E_d, repr_d in self.D.magnetic_to_energy(0):
@@ -189,19 +155,6 @@ class SDTransitions(object):
         return ans
 
     def energies_to_magnetic_field(self, transitions):
-        """
-        Calculate magnetic field and line-center offset from two transitions.
-
-        Args:
-            transitions (sequence): Two ``(transition_name, frequency)`` pairs.
-
-        Returns:
-            tuple(float, float): Magnetic field and zero-field frequency offset.
-
-        Raises:
-            Exception: If the wrong number of transitions is supplied or either
-            transition is not allowed.
-        """
         # Given two points in the form [(S-1/2D5+1/2, 1.0 MHz), (-1/2, 5+/2, 2.0 MHz)], calculates the magnetic field
         try:
             transition1, transition2 = transitions
@@ -219,14 +172,5 @@ class SDTransitions(object):
         return B, offset
 
     def str_to_fractions(self, inp):
-        """
-        Convert a transition label into S and D magnetic quantum numbers.
-
-        Args:
-            inp (str): Transition label such as 'S-1/2D+1/2'.
-
-        Returns:
-            tuple(Fraction, Fraction): S-state and D-state magnetic sublevels.
-        """
         # Takes S-1/2D5+1/2 and converts to Fraction(-1/2), Fraction(1/2)
         return Fraction(inp[1:5]), Fraction(inp[6:10])

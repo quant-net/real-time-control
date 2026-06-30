@@ -9,20 +9,16 @@ __author__ = 'Elia Perego, You-Wei Cheah'
 
 
 class CalSidebandCoolingFrequency(Scan, Experiment):
-    """Scan the 854 nm frequency used during axial sideband cooling."""
-
     enable_line_triggering = True
 
     @override
     def exp_sequences(self):
-        """Register Rabi excitation, state preparation, and readout steps."""
         self.register_sequence(RabiExcitation(self))
         self.register_sequence(StatePreparation(self))
         self.register_sequence(StateReadout(self))
 
     @override
     def exp_parameters(self):
-        """Register the 854 nm frequency scan and fixed probe settings."""
         self.register_scan_parameter('freq_854', 80.e6, 'MHz',
                                      75.e6, 85.e6, 15)
         self.pm.register_parameter('att_729', NumberValue(4., 'dB'))
@@ -30,7 +26,6 @@ class CalSidebandCoolingFrequency(Scan, Experiment):
 
     @override
     def exp_prepare(self):
-        """Configure plot metadata and child subsequence settings."""
         self.x_label = 'Frequency'
         self.x_units = 'MHz'
         self.x_scale = 1.e6
@@ -46,12 +41,6 @@ class CalSidebandCoolingFrequency(Scan, Experiment):
 
     @kernel
     def sequence(self, idx_scan_value, scan_value, idx_shot):
-        """
-        Run one sideband-cooling probe at the current 854 nm frequency.
-
-        Returns:
-            int: PMT counts from StateReadout.
-        """
         self.StatePreparation.SidebandCoolingAxial.freq_854 = scan_value
         self.StatePreparation.sequence()
         self.RabiExcitation.sequence()

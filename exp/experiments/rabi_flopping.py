@@ -11,11 +11,8 @@ __author__ = 'Elia Perego, You-Wei Cheah'
 
 
 class RabiFlopping(Scan, Experiment):
-    """Scan 729 nm pulse duration and measure Rabi flopping population."""
-
     @override
     def exp_sequences(self):
-        """Register state preparation, Rabi excitation, readout, and shutdown steps."""
         self.register_sequence(StateReadout(self))
         self.register_sequence(StatePreparation(self))
         self.register_sequence(RabiExcitation(self))
@@ -23,7 +20,6 @@ class RabiFlopping(Scan, Experiment):
 
     @override
     def exp_parameters(self):
-        """Register pulse-duration scan and 729 nm transition parameters."""
         self.register_scan_parameter('duration', 0, 'us',
                                      0., 300.e-6, 901)
 
@@ -37,7 +33,6 @@ class RabiFlopping(Scan, Experiment):
 
     @override
     def exp_prepare(self):
-        """Configure plot metadata and RabiExcitation settings."""
         self.x_label = 'Time'
         self.x_units = 'us'
         self.x_scale = 1.e-6
@@ -50,12 +45,6 @@ class RabiFlopping(Scan, Experiment):
 
     @kernel
     def sequence(self, idx_scan_value, scan_value, idx_shot):
-        """
-        Run one Rabi-flopping shot at the scanned pulse duration.
-
-        Returns:
-            int: PMT counts from StateReadout.
-        """
         self.RabiExcitation.duration = scan_value
 
         self.TurnOffAll.sequence()

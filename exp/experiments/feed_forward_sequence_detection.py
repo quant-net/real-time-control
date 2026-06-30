@@ -10,10 +10,8 @@ __author__ = 'You-Wei Cheah, Swapnil Patel'
 
 
 class FeedForwardSequenceDetection(EnvExperiment):
-    """Diagnostic experiment for trigger, photon detection, and feed-forward timing."""
 
     def build(self):
-        """Register TTL devices, datasets, and user arguments."""
         self.g_start_time = dt.datetime.now()
         self.ttl_ins = ["ttl0", "ttl1", "ttl2", "ttl3"]
         self.ttl_outs = ["ttl7", "ttl8", "ttl13"]
@@ -59,7 +57,6 @@ class FeedForwardSequenceDetection(EnvExperiment):
         self.setattr_argument('off_mode', BooleanValue(default=False))
 
     def prepare(self):
-        """Optionally wait until a scheduled date_time before running."""
         if self.date_time is False:
             pass
         else:
@@ -74,7 +71,6 @@ class FeedForwardSequenceDetection(EnvExperiment):
                 time.sleep(delta.total_seconds())
 
     def analyze(self):
-        """Collect saved timestamps, write CSV/HDF5-style outputs, and print counts."""
         print('Analyzing...')
         trigger_count = 0
         count = 0
@@ -114,7 +110,6 @@ class FeedForwardSequenceDetection(EnvExperiment):
 
     @kernel
     def run(self):
-        """Listen for triggers, detect photons, emit feed-forward pulses, and log events."""
 
         with parallel:
             while self.ttl_trigger.timestamp_mu(now_mu()) >= 0:
@@ -287,7 +282,6 @@ class FeedForwardSequenceDetection(EnvExperiment):
 
     @rpc(flags={"async"})
     def report_results(self, trig_count, phot_count):
-        """Print trigger and photon totals from the kernel run."""
         print("--- Diagnostic Complete ---")
         print(f"Triggers Received:  {trig_count}")
         print(f"Photons Detected:   {phot_count}")

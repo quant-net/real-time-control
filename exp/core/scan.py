@@ -12,14 +12,6 @@ __author__ = 'Elia Perego, You-Wei Cheah'
 
 
 class Scan(ExperimentInterface):
-    """
-    Base class for scan-style experiments.
-
-    Scan loads one scannable parameter, iterates over scan values and shots on
-    the core device, runs callback hooks around each stage, and optionally
-    mutates datasets after each scan point.
-    """
-
     enable_mutating = True
     enable_timing = True
     enable_turn_off_all = True
@@ -27,7 +19,6 @@ class Scan(ExperimentInterface):
     enable_line_triggering = False
 
     def initialize_experiment(self, *args, **kwargs):
-        """Initialize scan bookkeeping before build()."""
         self._ready_to_run = False
         self._idx_scan = np.int32(0)
         self._scan_key = None
@@ -36,24 +27,14 @@ class Scan(ExperimentInterface):
         self._scannable = []
 
     def exp_devices(self):
-        """Register devices used by the base scan implementation."""
         self.dm.register_device('line_trigger')
 
     def exp_sequences(self):
-        """Register always-available scan support subsequences."""
         # Register sequences always available in an experiment
         self.register_sequence(IonStorage(self))
         self.register_sequence(TurnOffAll(self))
 
     def exp_prepare(self):
-        """
-        Prepare scan values, shot storage, and dataset dimensions.
-
-        Side effects:
-            Saves registered parameters, loads scan values for top-level scans,
-            sets n_x_values, validates n_shots, and creates per-point local
-            result storage.
-        """
         # Not working with reimplement, doing this for now
         super().exp_prepare()
         self.logger.info('Preparing scan')
@@ -85,13 +66,6 @@ class Scan(ExperimentInterface):
         self.logger.info('created local data storage for single scan value')
 
     def run(self):
-        """
-        Execute the scan lifecycle.
-
-        Side effects:
-            Calls run_before_scan(), iterates all scan values, then calls
-            run_after_scan().
-        """
         self.logger.info('Scan here')
         if not self._is_prepared:
             self.logger.warning('Experiment not ready to run')
@@ -118,13 +92,6 @@ class Scan(ExperimentInterface):
 
     @kernel
     def _run_scan_values(self):
-        """
-        Run all loaded scan values on the core device.
-
-        Side effects:
-            Resets the core, initializes devices, runs each scan point, resets
-            the scan index, and optionally returns the system to ion storage.
-        """
         n_scan_values = self._n_scan_values
         scan_values = self.scan_values
         n_shots = self.n_shots
@@ -152,17 +119,6 @@ class Scan(ExperimentInterface):
 
     @kernel
     def _run_single_scan_value(self, scan_value, n_shots):
-        """
-        Run all shots for one scan value.
-
-        Args:
-            scan_value (float): Current scan parameter value.
-            n_shots (int): Number of shots to run at this scan value.
-
-        Side effects:
-            Runs per-scan and per-shot callbacks, stores shot results, mutates
-            datasets on the host when enabled, and handles line-trigger aborts.
-        """
         # Callbacks
         self.set_devices_before_scan_value(self._idx_scan, scan_value)
         self.run_before_scan_value(self._idx_scan, scan_value)
@@ -201,15 +157,6 @@ class Scan(ExperimentInterface):
         self.run_after_scan_value(self._idx_scan, scan_value)
 
     def _load_scan_values(self):
-        """
-        Resolve the selected ARTIQ scan argument into a numpy array.
-
-        Returns:
-            bool: True when exactly one scan source was loaded, otherwise False.
-
-        Side effects:
-            Sets self._n_scan_values and self.scan_values.
-        """
         if len(self._scannable) == 0:
             self.logger.warning('no scannable parameter defined')
             return False
@@ -241,12 +188,6 @@ class Scan(ExperimentInterface):
         return True
 
     def _timeit(self, event):
-        """
-        Log timing information for scan profiling events.
-
-        Args:
-            event (str): Event name. Currently only 'compile' is handled.
-        """
         if event == 'compile':
             elapsed = time() - self._profile_times['before_compile']
             self.logger.info('scan compiled in {0} sec'.format(elapsed))
@@ -291,12 +232,6 @@ class Scan(ExperimentInterface):
 
     @portable
     def sequence(sef, idx_scan_value, scan_value, idx_shot):
-        """
-        Default per-shot scan sequence.
-
-        Returns:
-            int: Default count value of zero.
-        """
         return 0
 
     @portable
@@ -322,18 +257,6 @@ class Scan(ExperimentInterface):
 
     def register_scan_parameter(self, name, default, unit, start, stop,
                                 npoints, tooltip=None):
-        """
-        Register a single scan parameter with RangeScan and NoScan options.
-
-        Args:
-            name (str): Parameter name.
-            default (float): NoScan default value.
-            unit (str): Display unit.
-            start (float): RangeScan start value.
-            stop (float): RangeScan stop value.
-            npoints (int): Number of RangeScan points.
-            tooltip (str|None): Optional GUI tooltip.
-        """
         self._scannable.append(name)
         scan = Scannable([RangeScan(start, stop, npoints),
                           NoScan(default, 1)], unit)
@@ -341,7 +264,6 @@ class Scan(ExperimentInterface):
 
     @rpc(flags={'async'})
     def _call_exp_datasets_rpc(self, idx_scan_value, scan_value, result):
-        """Dispatch dataset mutation callbacks from kernel code to the host."""
         self.call_recursively('exp_datasets', idx_scan_value, scan_value,
                               result)
 
@@ -353,12 +275,6 @@ class Scan(ExperimentInterface):
 
     @kernel
     def _check_line_trigger_status(self):
-        """
-        Wait for a line-trigger edge and report whether one was received.
-
-        Returns:
-            bool: False after three missed trigger windows, otherwise True.
-        """
         threshold = 0
         rise_duration = 18. * ms  # 1/60Hz = 16.6ms
         self.core.break_realtime()

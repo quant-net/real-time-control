@@ -4,19 +4,15 @@ from artiq.coredevice.ad9910 import PHASE_MODE_ABSOLUTE
 
 
 class DdsOutput(ExperimentInterface, EnvExperiment):
-    """Manual DDS output experiment for the 729, 397, 866, and 854 nm channels."""
-
     laser_name = ['729', '397', '866', '854']
 
     @override
     def exp_devices(self):
-        """Register all controlled laser DDS channels."""
         for laser in self.laser_name:
             self.dm.register_device('dds_'+laser)
 
     @override
     def exp_parameters(self):
-        """Register frequency, attenuation, phase, and on/off controls."""
         for laser in self.laser_name:
             self.pm.register_dds_defaults(f'dds_{laser}')
             self.pm.register_parameter(f'phase_{laser}',
@@ -28,7 +24,6 @@ class DdsOutput(ExperimentInterface, EnvExperiment):
 
     @kernel
     def sequence(self):
-        """Apply configured DDS settings and switch each channel on or off."""
         self.core.break_realtime()
         self.dm.init_DDS()
 

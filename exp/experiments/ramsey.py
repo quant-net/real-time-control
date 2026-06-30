@@ -15,13 +15,11 @@ __author__ = 'Elia Perego, You-Wei Cheah'
 
 
 class Ramsey(Scan, Experiment):
-    """Ramsey phase scan with two 729 nm half-pi pulses."""
 
     enable_line_triggering = True
 
     @override
     def exp_sequences(self):
-        """Register preparation, readout, and first/second Rabi pulses."""
         self.register_sequence(StateReadout(self))
         self.register_sequence(StatePreparation(self))
         self.register_sequence(RabiExcitation(self, alias='FirstPulse'))
@@ -29,7 +27,6 @@ class Ramsey(Scan, Experiment):
 
     @override
     def exp_parameters(self):
-        """Register phase scan and pulse/wait/transition parameters."""
         # 1->2 oscillations due to double pass. Better for fitting
         self.register_scan_parameter('phase_729', 0, '', 0., 1., 20)
 
@@ -51,7 +48,6 @@ class Ramsey(Scan, Experiment):
 
     @override
     def exp_prepare(self):
-        """Configure plot metadata and both Ramsey pulse subsequences."""
         self.x_label = 'Phase'
         self.x_units = 'turns'
         self.x_scale = 1.
@@ -71,7 +67,6 @@ class Ramsey(Scan, Experiment):
         self.SecondPulse.freq_729_shift = self.second_pulse_freq_729_shift
 
     def run_before_scan(self):
-        """Log resolved Ramsey and readout parameters before scanning."""
         first_pulse_vars = vars(self.FirstPulse)
         second_pulse_vars = vars(self.SecondPulse)
         optical_pumping_vars = vars(self.StatePreparation.OpticalPumping)
@@ -96,12 +91,6 @@ class Ramsey(Scan, Experiment):
 
     @kernel
     def sequence(self, idx_scan_value, scan_value, idx_shot):
-        """
-        Run one Ramsey shot with the second pulse phase set by the scan value.
-
-        Returns:
-            int: PMT counts from StateReadout.
-        """
         self.StatePreparation.sequence()
         self.FirstPulse.phase_729 = 0.
         self.FirstPulse.sequence()
@@ -113,7 +102,6 @@ class Ramsey(Scan, Experiment):
         return self.StateReadout.sequence(idx_scan_value, scan_value, idx_shot)
 
     def run_after_scan(self):
-        """Append Ramsey scan data to a CSV file in Documents."""
         # Get experiment data for analysis
         x = self.get_dataset('Ramsey.plots.x', archive=False)
         y = self.get_dataset('Ramsey.plots.y', archive=False).ravel()

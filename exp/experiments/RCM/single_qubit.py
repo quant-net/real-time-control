@@ -17,11 +17,8 @@ __author__ = 'Elia Perego, You-Wei Cheah'
 
 
 class RX(RabiExcitation):
-    """Parameterized single-qubit X/Y rotation implemented with the 729 nm DDS."""
-
     @override
     def exp_prepare(self):
-        """Translate tomography pulse parameters into RabiExcitation settings."""
         # EP Remember to define duration and power when instanciating
         self.carrier = Carrier.default_type
         self.sideband = ''
@@ -33,7 +30,6 @@ class RX(RabiExcitation):
 
     @kernel
     def sequence(self):
-        """Pulse the 729 nm DDS for the configured rotation."""
         self.root.dds_729.set(self.freq_729 + (.5*self.freq_729_shift),
                               phase=self.phase_729,
                               phase_mode=PHASE_MODE_CONTINUOUS)
@@ -44,29 +40,21 @@ class RX(RabiExcitation):
 
 
 class ID(ExperimentInterface):
-    """Idle gate implemented as a timeline delay."""
-
     @override
     def exp_parameters(self):
-        """Register the idle duration parameter."""
         self.pm.register_parameter('duration', 0.)
 
     @override
     def exp_prepare(self):
-        """Calculate idle duration from tomography timing factors."""
         self.duration = self.pi_time * self.pi_time_factor
 
     @kernel
     def sequence(self):
-        """Delay for the configured idle-gate duration."""
         delay(self.duration)
 
 
 class SingleTomographyCircuit(ExperimentInterface):
-    """Three-phase tomography circuit built from RX and ID subsequences."""
-
     def initialize_experiment(self, *args, **kwargs):
-        """Store circuit templates and phase names before build()."""
         self.id_map = []
         self.rx_map = []
 
@@ -75,7 +63,6 @@ class SingleTomographyCircuit(ExperimentInterface):
 
     @override
     def exp_sequences(self):
-        """Register RX and ID implementations for each circuit phase."""
         for idx, phase in enumerate(self.phases):
             phase_sequence = self.circuit[phase]
             if phase_sequence['ty'] in ['RX', 'RY', 'RXby2', 'RYby2']:
@@ -87,7 +74,6 @@ class SingleTomographyCircuit(ExperimentInterface):
 
     @override
     def exp_prepare(self):
-        """Copy circuit parameters onto each phase's RX or ID subsequence."""
         for _, phase in enumerate(self.phases):
             phase_sequence = self.circuit[phase]
             for k in ['pi_time', 'pi_time_factor',
@@ -106,7 +92,6 @@ class SingleTomographyCircuit(ExperimentInterface):
 
     @kernel
     def sequence(self):
-        """Execute pre, gate, and post phases for this tomography circuit."""
         # Pre
         if 0 in self.id_map:
             self.pre_id.sequence()
@@ -180,8 +165,6 @@ GATES = ['RX', 'ID']
 
 
 class Tomography(Scan, Experiment):
-    """Scan over generated single-qubit tomography circuits."""
-
     enable_line_triggering = True
 
     circuits = []
@@ -190,14 +173,12 @@ class Tomography(Scan, Experiment):
 
     @override
     def exp_parameters(self):
-        """Register the circuit index scan and shared pulse parameters."""
         self.register_scan_parameter('circuits_number', 0, '',  0, 23, 24)
         self.pm.register_parameter('pi_time', NumberValue(6.9e-6, 'us'))
         self.pm.register_parameter('att_729', NumberValue(4., 'dB'))
 
     @override
     def exp_sequences(self):
-        """Build tomography circuit templates and register their subsequences."""
         self.register_sequence(StateReadout(self))
         self.register_sequence(StatePreparation(self))
 
@@ -224,14 +205,12 @@ class Tomography(Scan, Experiment):
             self._tomography_sequences.append(seq)
 
     def update_all_params_of(self, circuit_phase, param_name, value):
-        """Update one parameter across every circuit containing that phase key."""
         for circuit in self.circuits:
             if param_name in circuit[circuit_phase]:
                 circuit[circuit_phase][param_name] = value
 
     @override
     def exp_prepare(self):
-        """Configure plot metadata and propagate shared pulse values to circuits."""
         self.x_label = 'Circuits'
         self.x_units = ''
         self.x_scale = 1.
@@ -242,7 +221,6 @@ class Tomography(Scan, Experiment):
             self.update_all_params_of(phase, 'power', self.att_729)
 
     def run_before_scan(self):
-        """Log resolved tomography circuit parameters before the scan begins."""
 
         for i in range(24):
             circuit_name = f'Circuit{i}'
@@ -264,12 +242,6 @@ class Tomography(Scan, Experiment):
 
     @kernel
     def sequence(self, idx_scan_value, scan_value, idx_shot):
-        """
-        Run state preparation, one tomography circuit, and state readout.
-
-        Returns:
-            int: PMT counts from StateReadout.
-        """
 
         if idx_shot == 0:
             self.core.break_realtime()
@@ -278,7 +250,6 @@ class Tomography(Scan, Experiment):
         return self.StateReadout.sequence(idx_scan_value, scan_value, idx_shot)
 
     def run_after_scan(self):
-        """Save tomography scan data to a dated CSV file."""
 
         # Get experiment data
         x = self.get_dataset(f'{self.name}.plots.x', archive=False)
