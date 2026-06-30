@@ -19,6 +19,7 @@ import warnings
 
 # Lorentzian function
 def lorentzian(x, A, x0, gamma, offset):
+    """Evaluate a Lorentzian peak model."""
     return A * gamma**2 / ((x - x0)**2 + gamma**2) + offset
 
 
@@ -29,6 +30,15 @@ def fit_lorentzian(
     r2_threshold=0.95,
     residual_threshold=0.02
 ):
+    """
+    Fit a Lorentzian peak to scan data.
+
+    Returns:
+        dict: Center, amplitude, gamma, FWHM, offset, R-squared, and residuals.
+
+    Raises:
+        ValueError: If fit parameters are non-finite or the signal is too weak.
+    """
     x = np.array(x)
     y = np.array(y)
 
@@ -93,9 +103,11 @@ def fit_lorentzian(
 
 
 class CalCalibAllLines(Scan, Experiment):
+    """Fit two spectrum scans and add the measured line pair to the drift tracker."""
 
     @override
     def exp_parameters(self):
+        """Register detuning scans and 729 nm settings for both measured lines."""
         self.register_scan_parameter('l1_detuning', 0, 'kHz', -7.e3, 7.e3, 25)
         self.register_scan_parameter('l2_detuning', 0, 'kHz', -7.e3, 7.e3, 25)
 
@@ -112,6 +124,7 @@ class CalCalibAllLines(Scan, Experiment):
                                             Carrier.carrier_types[1])
 
     def run(self):
+        """Schedule spectrum scans for both lines, fit centers, and update drift tracking."""
         # Create parameter dictionary
         param_dict = {}
         recognized_prefixes = ('DC', 'SR', 'SP', 'IS', 'TF', 'OP')

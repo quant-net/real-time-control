@@ -11,16 +11,20 @@ __author__ = 'Elia Perego, You-Wei Cheah'
 
 
 class Cal397FrequencyRabi(Scan, Experiment):
+    """Calibrate the 397 nm frequency using a prepared ion and 729 nm Rabi probe."""
+
     # enable_line_triggering = True
 
     @override
     def exp_sequences(self):
+        """Register preparation, Rabi excitation, and readout subsequences."""
         self.register_sequence(StatePreparation(self))
         self.register_sequence(RabiExcitation(self))
         self.register_sequence(StateReadout(self))
 
     @override
     def exp_parameters(self):
+        """Register the 397 nm frequency scan and fixed probe-pulse settings."""
         self.register_scan_parameter('freq_397', 0, 'MHz',
                                      150.e6, 210.e6, 40)
         self.pm.register_parameter('att_729', NumberValue(4., 'dB'))
@@ -28,6 +32,7 @@ class Cal397FrequencyRabi(Scan, Experiment):
 
     @override
     def exp_prepare(self):
+        """Configure plot metadata and child subsequence parameters."""
         self.x_label = 'Frequency'
         self.x_units = 'MHz'
         self.x_scale = 1.e6
@@ -43,6 +48,12 @@ class Cal397FrequencyRabi(Scan, Experiment):
 
     @kernel
     def sequence(self, idx_scan_value, scan_value, idx_shot):
+        """
+        Run one calibration shot at the scanned 397 nm frequency.
+
+        Returns:
+            int: PMT counts returned by StateReadout.
+        """
         self.StatePreparation.DopplerCooling.SPExcitation.freq_397 = scan_value
         self.StatePreparation.sequence()
         self.RabiExcitation.sequence()
@@ -50,6 +61,7 @@ class Cal397FrequencyRabi(Scan, Experiment):
 
     @override
     def exp_analyze(self):
+        """Select the maximum-response frequency and update dependent parameters."""
         x, y = self.results()
         idx = np.argmax(y)
         new_397_freq = x[idx]
