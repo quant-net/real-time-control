@@ -2,18 +2,43 @@ from scipy.optimize import curve_fit
 import numpy as np
 import warnings
 
+__author__ = 'Elia Perego, You-Wei Cheah'
+
 
 class FitHandler:
+    """
+    Base class for curve-fit models.
+
+    FitHandler stores the model function, parameter names, fitted values,
+    uncertainties, residuals, and fit quality metrics shared by concrete fit
+    implementations.
+    """
+
     def __init__(self, function, parameters):
+        """
+        Initialize a fit handler.
+
+        Args:
+            function: Callable model function used by scipy.curve_fit.
+            parameters (sequence[str]): Ordered model parameter names.
+        """
         self.function = function
         self.parameters = parameters
         self.fitted_parameters_lookup = {}
         self.parameters_to_fit = {}
 
     def guess_params_to_args(self):
+        """Placeholder for converting guessed parameters into fit arguments."""
         ...
 
     def get_reduced_function(self):
+        """
+        Build a model function over only the parameters selected for fitting.
+
+        Returns:
+            callable: Function that expands reduced fit arguments back into the
+            full model argument list using self.params_fixed for fixed values.
+        """
         def reduced_function(x, *reduced_args):
             reduced_args = list(reduced_args)
             full_args = [None] * len(self.parameters)
@@ -28,6 +53,20 @@ class FitHandler:
     def fit(self, x, y,
             n_measurements=100,
             is_print_results=False):
+        """
+        Fit the model function to x/y data.
+
+        Args:
+            x (array-like): Independent variable values.
+            y (array-like): Measured dependent variable values.
+            n_measurements (int): Reserved compatibility argument.
+            is_print_results (bool): If True, print fitted parameters after
+                fitting.
+
+        Side effects:
+            Stores fitted parameter values, uncertainties, residuals, R-squared,
+            and fit_completed state on the handler.
+        """
         self.fit_completed = False
         # print(x, y, self.function)
 
@@ -51,6 +90,12 @@ class FitHandler:
             self.print_fits()
 
     def print_fits(self):
+        """
+        Print fitted parameter values and uncertainties.
+
+        Raises:
+            Exception: If fit() has not completed.
+        """
         if self.fit_completed is False:
             raise Exception('Fit has not been completed. Call fit()')
         print('print_fits')
@@ -60,55 +105,130 @@ class FitHandler:
 
 
 class Linear(FitHandler):
+    """Linear model, ``m*x + b``."""
+
     def __init__(self):
+        """Initialize the linear model parameters."""
         self.parameters = ('m', 'b')
         super().__init__(self.function, self.parameters)
 
     def function(self, x, m, b):
+        """
+        Evaluate the linear model.
+
+        Args:
+            x (array-like): Independent variable values.
+            m (float): Slope.
+            b (float): Intercept.
+
+        Returns:
+            array-like: Linear model values.
+        """
         return m*x + b
 
 
 class ExponentialDecay(FitHandler):
+    """Exponential approach model with time constant and endpoints."""
+
     def __init__(self):
+        """Initialize exponential decay model parameters."""
         self.parameters = ['tau', 'startfrom', 'decayto']
         super().__init__(self.function, self.parameters)
 
     def function(self, times, tau, startfrom, decayto):
+        """
+        Evaluate the exponential decay model.
+
+        Args:
+            times (array-like): Time values.
+            tau (float): Time constant.
+            startfrom (float): Initial value.
+            decayto (float): Asymptotic value.
+
+        Returns:
+            array-like: Model values at the supplied times.
+        """
         return startfrom + (
             (decayto - startfrom) *
             (1 - np.exp(-times/tau)))
 
 
 class GaussianDecay(FitHandler):
+    """Gaussian approach model with time constant and endpoints."""
+
     def __init__(self):
+        """Initialize Gaussian decay model parameters."""
         self.parameters = ['tau', 'startfrom', 'decayto']
         super().__init__(self.function, self.parameters)
 
     def function(self, times, tau, startfrom, decayto):
+        """
+        Evaluate the Gaussian decay model.
+
+        Args:
+            times (array-like): Time values.
+            tau (float): Gaussian time constant.
+            startfrom (float): Initial value.
+            decayto (float): Asymptotic value.
+
+        Returns:
+            array-like: Model values at the supplied times.
+        """
         return startfrom + (
             (decayto - startfrom) *
             (1 - np.exp(-times**2/(2*tau**2))))
 
 
 class Diffusion(FitHandler):
+    """Diffusion-inspired square-root model."""
+
     def __init__(self):
+        """Initialize diffusion model parameters."""
         self.parameters = ('D', 'y0')
         super().__init__(self.function, self.parameters)
 
     def function(self, t, D, y0):
+        """
+        Evaluate the diffusion model.
+
+        Args:
+            t (array-like): Time values.
+            D (float): Diffusion coefficient.
+            y0 (float): Offset term.
+
+        Returns:
+            array-like: Model values.
+        """
         return np.sqrt(2 * D * (((t + y0)**2) /
                                 (2*D)))
 
 
 class DriftTrackerPolyFit(FitHandler):
+    """
+    Polynomial fit helper for drift tracker line-center extrapolation.
+
+    The current implementation uses a first-order polynomial and automatically
+    lowers the fit order when fewer input points are available.
+    """
+
     # Migrated from fitter in SD_transitions
     def __init__(self):
+        """Initialize the drift tracker polynomial fit."""
         self.parameters = ('x', 'y')
         self.order = 1
         super().__init__(self.function, self.parameters)
 
     def function(self, x, y):
-        '''given two inputs x and y returns a polynomial fit'''
+        """
+        Fit a polynomial to x/y drift data.
+
+        Args:
+            x (np.ndarray): Independent variable values.
+            y (np.ndarray): Measured line-center values.
+
+        Returns:
+            np.ndarray: Polynomial coefficients, padded to self.order + 1.
+        """
         # If the length of inputs is not sufficient, will avoid
         # errors by decreasing the order of fitting
         # returns highest order as first element
@@ -119,21 +239,58 @@ class DriftTrackerPolyFit(FitHandler):
         return ans
 
     def evaluate(self, fit, x):
+        """
+        Evaluate a stored polynomial fit.
+
+        Args:
+            fit (array-like): Polynomial coefficients.
+            x (float|array-like): Value or values where the fit is evaluated.
+
+        Returns:
+            float|np.ndarray: Extrapolated fit value.
+        """
         # x: time
         # fit: tuple
         return np.polyval(fit, x)
 
 
 class SinusoidFit(FitHandler):
+    """Sinusoidal fit helper for Ramsey-style fringe analysis."""
+
     # YWC: Ported from ramsey_scan_wait_time
     def __init__(self):
+        """Initialize sinusoid fit parameters."""
         self.parameters = ('x', 'y')
         super().__init__(self.function, self.parameters)
 
     def function(self, x, A, f, phi, C):
+        """
+        Evaluate the sinusoid model.
+
+        Args:
+            x (array-like): Independent variable values.
+            A (float): Amplitude scale.
+            f (float): Frequency.
+            phi (float): Phase.
+            C (float): Offset.
+
+        Returns:
+            array-like: Model values.
+        """
         return 0.5 * A * np.sin(2 * np.pi * f * x + phi) + C
 
     def fit(self, x, y, is_print_results=False):
+        """
+        Fit a sinusoid to x/y data.
+
+        Args:
+            x (array-like): Independent variable values.
+            y (array-like): Measured population or signal values.
+            is_print_results (bool): If True, print fitted parameters.
+
+        Returns:
+            dict: Fitted amplitude, frequency, phase, and offset.
+        """
         self.fit_completed = False
         guess_freq = 2.
         guess_amp = (np.max(y) - np.min(y)) / 2
@@ -157,12 +314,28 @@ class SinusoidFit(FitHandler):
 
 
 class LorentzianFit(FitHandler):
+    """Lorentzian peak fit helper for spectrum and frequency calibration scans."""
+
     # YWC: Ported from cal_axial_frequency
     def __init__(self):
+        """Initialize Lorentzian fit parameters."""
         self.parameters = ('x', 'y')
         super().__init__(self.function, self.parameters)
 
     def function(self, x, A, x0, gamma, offset):
+        """
+        Evaluate the Lorentzian model.
+
+        Args:
+            x (array-like): Independent variable values.
+            A (float): Peak amplitude.
+            x0 (float): Peak center.
+            gamma (float): Half-width parameter.
+            offset (float): Background offset.
+
+        Returns:
+            array-like: Model values.
+        """
         return A * gamma**2 / ((x - x0)**2 + gamma**2) + offset
 
     def fit(self, x, y,
@@ -171,6 +344,26 @@ class LorentzianFit(FitHandler):
             r2_threshold=0.95,
             residual_threshold=0.02,
             is_print_results=False):
+        """
+        Fit a Lorentzian peak and return fit diagnostics.
+
+        Args:
+            x (array-like): Independent variable values.
+            y (array-like): Measured signal values.
+            expected_height (float): Reserved validation threshold.
+            background_tolerance (float): Reserved validation threshold.
+            r2_threshold (float): Reserved validation threshold.
+            residual_threshold (float): Reserved validation threshold.
+            is_print_results (bool): Reserved compatibility argument.
+
+        Returns:
+            dict: Center, amplitude, gamma, FWHM, offset, R-squared, and
+            residuals.
+
+        Raises:
+            ValueError: If fitted parameters are non-finite or the signal is too
+            weak.
+        """
 
         x = np.array(x)
         y = np.array(y)
