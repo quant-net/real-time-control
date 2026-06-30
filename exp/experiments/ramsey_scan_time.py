@@ -14,9 +14,11 @@ __author__ = 'Elia Perego, You-Wei Cheah'
 
 
 class RamseyScanTime(Scan, Experiment):
+    """Track Ramsey fit phase over repeated scans at fixed time intervals."""
 
     @override
     def exp_parameters(self):
+        """Register repetition count, Ramsey pulse settings, and time interval."""
         self.register_scan_parameter('n_experiments', 0, '', 0, 1000, 1000)
         self.pm.register_parameter('pi_time',
                                    NumberValue(default=4.e-6, unit='us'))
@@ -28,6 +30,7 @@ class RamseyScanTime(Scan, Experiment):
 
     @override
     def exp_prepare(self):
+        """Initialize fitter, dataset model, and plot metadata."""
         self.sinusoid_fitter = SinusoidFit()
         self.root.n_dataseries = 1
 
@@ -53,6 +56,12 @@ class RamseyScanTime(Scan, Experiment):
         self.register_dataset(self.exp_model)
 
     def initialize_exp_params_dict(self):
+        """
+        Collect registered shared sequence parameters for scheduled Ramsey runs.
+
+        Returns:
+            dict: Parameter arguments copied from the parameter database cache.
+        """
         param_dict = {}
         for k, v in self.pm.db._registered_params.items():
             if k.startswith(('DC_', 'SR_', 'SP_', 'IS_', 'TF_', 'OP_')):
@@ -60,6 +69,7 @@ class RamseyScanTime(Scan, Experiment):
         return param_dict
 
     def run(self):
+        """Schedule Ramsey scans, fit each fringe, and store phase versus time."""
         # Sequence details
         _file = 'experiments/ramsey.py'
         _class_name = 'Ramsey'
@@ -116,6 +126,7 @@ class RamseyScanTime(Scan, Experiment):
             time.sleep(self.time_interval)
 
     def exp_datasets(self, idx_scan_value, scan_value, result):
+        """Mutate the dataset and append one result to the JSON-lines output."""
         self.root.dataset.mutate_results(int(idx_scan_value), result)
 
         file_path = os.path.expanduser('~/Documents/RST.json')
