@@ -24,6 +24,7 @@ def override(method):
         callable: Wrapped method with __original__ set to the original method.
     """
     def wrapper(self, *args, **kwargs):
+        """Call the parent implementation before the overriding method."""
         method_name = method.__name__
         for cls in type(self).mro()[1:]:  # skip self class
             if method_name in cls.__dict__:
