@@ -7,18 +7,27 @@ __author__ = 'Elia Perego, You-Wei Cheah'
 
 
 class SidebandCooling(ExperimentInterface):
+    """
+    Sideband cooling subsequence with simultaneous 729 nm excitation and repump.
+
+    The sequence drives the first red sideband through RabiExcitation while
+    applying 854/866 nm repump light for the cooling and cleanup windows.
+    """
 
     @override
     def exp_devices(self):
+        """Register the 854 nm and 866 nm DDS channels."""
         self.dm.register_device('dds_854')
         self.dm.register_device('dds_866')
 
     @override
     def exp_sequences(self):
+        """Register the 729 nm Rabi excitation used for sideband cooling."""
         self.register_sequence(RabiExcitation(self))
 
     @override
     def exp_parameters(self):
+        """Register sideband cooling pulse, power, and DDS parameters."""
         self.pm.register_parameter('sideband', 'axial')
         self.pm.register_parameter('att_729',
                                    NumberValue(4, 'dB'))
@@ -32,6 +41,7 @@ class SidebandCooling(ExperimentInterface):
 
     @override
     def exp_prepare(self):
+        """Configure child excitation and repump timing before execution."""
         # Assign values to Rabi Excitation
         self.RabiExcitation.carrier = 'S-1/2D-5/2'
         self.RabiExcitation.sideband = 'axial'
@@ -45,6 +55,7 @@ class SidebandCooling(ExperimentInterface):
 
     @kernel
     def sequence(self):
+        """Configure repump DDS channels and run cooling pulses in parallel."""
         self.root.dds_854.set(self.freq_854)
         delay(500 * ns)
         self.root.dds_854.set_att(self.att_854)

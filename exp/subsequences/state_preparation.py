@@ -9,9 +9,17 @@ __author__ = 'Elia Perego, You-Wei Cheah'
 
 
 class StatePreparation(ExperimentInterface):
+    """
+    Composite state-preparation subsequence.
+
+    StatePreparation runs D-state repumping and Doppler cooling every time, then
+    conditionally applies optical pumping and repeated axial sideband cooling
+    according to the enabled flags.
+    """
 
     @override
     def exp_sequences(self):
+        """Register repump, cooling, optical-pumping, and sideband-cooling steps."""
         self.register_sequence(RepumpD(self))
         self.register_sequence(DopplerCooling(self))
         self.register_sequence(OpticalPumping(self))
@@ -24,6 +32,7 @@ class StatePreparation(ExperimentInterface):
 
     @override
     def exp_parameters(self):
+        """Register preparation mode flags and repump DDS parameters."""
         self.pm.register_parameter('optical_pumping_enabled',
                                    BooleanValue(False))
         self.pm.register_parameter('axial_cooling_enabled',
@@ -44,6 +53,7 @@ class StatePreparation(ExperimentInterface):
 
     @override
     def exp_prepare(self):
+        """Propagate repump parameters and assign sideband labels to child steps."""
         # Assign values to not-scannable parameters
         self.RepumpD.duration_854 = self.repump_duration
         self.RepumpD.duration_866 = self.repump_duration
@@ -60,6 +70,7 @@ class StatePreparation(ExperimentInterface):
 
     @kernel
     def sequence(self):
+        """Run the configured state-preparation sequence on the core device."""
         self.RepumpD.sequence()
         self.DopplerCooling.sequence()
 

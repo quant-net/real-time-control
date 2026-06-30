@@ -17,14 +17,23 @@ import numpy as np
 
 
 class StateReadout(Scan):
+    """
+    PMT-based state readout scan subsequence.
+
+    StateReadout configures readout excitation, collects PMT counts for each
+    scan point, analyzes counts according to the selected readout mode, and
+    mutates the root experiment dataset for plotting and storage.
+    """
 
     @override
     def exp_sequences(self):
+        """Register PMT counting and 397/866 nm excitation subsequences."""
         self.register_sequence(PmtCounter(self))
         self.register_sequence(SPExcitation(self))
 
     @override
     def exp_parameters(self):
+        """Register readout timing, threshold, mode, shot count, and DDS parameters."""
         self.pm.register_parameter('readout_duration',
                                    NumberValue(default=1e-3, unit='us'))
         self.pm.register_parameter('additional_repump_duration',
@@ -53,6 +62,18 @@ class StateReadout(Scan):
 
     @override
     def exp_datasets(self, idx_scan_value, scan_value, readouts):
+        """
+        Analyze and store readouts for a completed scan point.
+
+        Args:
+            idx_scan_value (int): Scan point index.
+            scan_value (float): Scan x value.
+            readouts (array-like): PMT counts collected for the point.
+
+        Side effects:
+            Mutates result, count, and plot datasets, then pulses the mirror
+            plot trigger.
+        """
         results = self._pmt_counts_analysis(readouts)
         self.root.dataset.mutate_results(idx_scan_value, results)
         self.root.dataset.mutate_counts(idx_scan_value, readouts)
@@ -64,6 +85,7 @@ class StateReadout(Scan):
 
     @override
     def exp_prepare(self):
+        """Initialize the experiment dataset and propagate readout parameters."""
         print(self.exp_per_point)
         # Register dataset
         self.root.n_dataseries = self._n_dataseries()
@@ -106,6 +128,17 @@ class StateReadout(Scan):
 
     @kernel
     def sequence(self, idx_scan_value, scan_value, idx_shot):
+        """
+        Execute a single readout shot.
+
+        Args:
+            idx_scan_value (int): Scan point index.
+            scan_value (float): Scan x value.
+            idx_shot (int): Shot index within the scan point.
+
+        Returns:
+            int: PMT counts collected during the readout gate.
+        """
         self.core.break_realtime()  # YWC needed to not have RTIO errors?
         # start doppler cooling hard-code block
         tmp_397 = self.SPExcitation.freq_397
@@ -125,6 +158,12 @@ class StateReadout(Scan):
         return counts
 
     def _n_dataseries(self):
+        """
+        Return the number of result series produced by the readout mode.
+
+        Returns:
+            int: Number of result values stored per scan point.
+        """
         n_res = 1
         if self.readout_mode == 'pmt_states':
             n_res = 1 + len(self.readout_threshold.split(','))
@@ -133,6 +172,16 @@ class StateReadout(Scan):
         return n_res
 
     def _pmt_counts_analysis(self, readouts):
+        """
+        Convert raw PMT counts into the configured readout result.
+
+        Args:
+            readouts (array-like): Raw PMT counts from all shots at a scan point.
+
+        Returns:
+            list|np.ndarray: Population, parity, excitation, or total-count
+            result values according to self.readout_mode.
+        """
         threshold_list = [int(float(x))
                           for x in self.readout_threshold.split(',')]
 

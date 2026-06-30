@@ -6,8 +6,11 @@ __author__ = 'Elia Perego, You-Wei Cheah'
 
 
 class TrapFrequencies(ExperimentInterface):
+    """Register trap RF and motional mode frequencies."""
+
     @override
     def exp_parameters(self):
+        """Register RF, axial, and radial trap frequency parameters."""
         self.pm.register_parameter('RF_frequency',
                                    NumberValue(43e6, 'MHz'))
         self.pm.register_parameter('axial_frequency',
@@ -19,6 +22,12 @@ class TrapFrequencies(ExperimentInterface):
 
     @staticmethod
     def register_trap_sideband(pm):
+        """
+        Register a trap sideband selection parameter.
+
+        Args:
+            pm: ParameterManager used for registration.
+        """
         pm.register_parameter('sideband',
                               EnumerationValue(
                                   list(Sideband.fullname_map.keys()),
