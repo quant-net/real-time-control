@@ -10,13 +10,17 @@ __author__ = 'Elia Perego, You-Wei Cheah'
 
 
 class DifferentialReadout(Scan, Experiment):
+    """Scan that records total, background, and differential PMT counts."""
+
     @override
     def exp_sequences(self):
+        """Register PMT counting and 397/866 nm excitation subsequences."""
         self.register_sequence(PmtCounter(self))
         self.register_sequence(SPExcitation(self))
 
     @override
     def exp_parameters(self):
+        """Register dummy scan, readout timing, DDS defaults, and shot layout."""
         self.register_scan_parameter('points', 0, '', 0, 1, 2000)
         self.pm.register_parameter('readout_duration',
                                    NumberValue(default=100.e-3, unit='ms'))
@@ -31,6 +35,7 @@ class DifferentialReadout(Scan, Experiment):
     # Technically: Do no scan, and just have two points, or hide it
     @override
     def exp_prepare(self):
+        """Create the experiment dataset and propagate readout parameters."""
         # Register dataset
         self.root.n_dataseries = self.n_dataseries
 
@@ -64,6 +69,12 @@ class DifferentialReadout(Scan, Experiment):
 
     @kernel
     def sequence(self, idx_scan_value, scan_value, idx_shot):
+        """
+        Run one background or fluorescence-counting shot.
+
+        Returns:
+            int: PMT counts for the selected shot mode.
+        """
 
         self.root.dds_397.set(frequency=self.freq_397)
         delay(500 * ns)
@@ -88,6 +99,7 @@ class DifferentialReadout(Scan, Experiment):
 
     @override
     def exp_datasets(self, idx_scan_value, scan_value, readouts):
+        """Store total, background, and differential counts for one scan point."""
         background = readouts[0]
         total = readouts[1]
         diff = total - background

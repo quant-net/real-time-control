@@ -12,18 +12,22 @@ __author__ = 'Elia Perego, You-Wei Cheah'
 
 
 class CalAxialFrequency(Spectrum):
+    """Calibrate the axial trap frequency from a sideband spectrum."""
 
     @override
     def exp_parameters(self):
+        """Select the axial red sideband of the default carrier."""
         self.order = -1
         self.sideband = 'axial'
         self.carrier = Carrier.default_type
 
     @override
     def exp_prepare(self):
+        """Initialize the Lorentzian fitter used after the scan."""
         self.lorentzian_fitter = LorentzianFit()
 
     def run_after_scan(self):
+        """Fit the scanned sideband center and update TrapFrequencies."""
         x = self.get_dataset('CalAxialFrequency.plots.x', archive=False)
         y = self.get_dataset('CalAxialFrequency.plots.y', archive=False).ravel()
 

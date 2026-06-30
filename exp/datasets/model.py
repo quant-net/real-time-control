@@ -4,6 +4,15 @@ import logging
 
 
 class Model(HasEnvironment):
+    """
+    Base helper for namespaced ARTIQ dataset access.
+
+    Model prefixes dataset keys with a namespace, optionally mirrors writes to
+    a second namespace, stores local dataset copies for mutation workflows, and
+    wraps common get/set/mutate/load/write operations used by experiment
+    dataset models.
+    """
+
     namespace = ""
     mirror_namespace = "current"
     #: Set to True to enable dataset mirroring or
