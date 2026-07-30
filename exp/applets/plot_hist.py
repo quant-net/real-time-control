@@ -6,6 +6,7 @@ values. It supports dataset-provided plot titles, axis labels, and x-axis
 scaling through the ARTIQ TitleApplet wrapper.
 """
 
+import pyqtgraph
 from artiq.applets.simple import TitleApplet
 import pyqtgraph
 
