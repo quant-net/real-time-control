@@ -6,9 +6,11 @@ from artiq.language.units import ns, us
 
 
 class SinglePhotonGeneration(Scan, Experiment):
+    """Generate repeated single-photon attempts after Doppler cooling."""
 
     @override
     def exp_devices(self):
+        """Register optional TDC devices when available."""
         try:
             self.dm.register_device('TDC')
             self.dm.register_device('PMT_TDC')
@@ -18,10 +20,12 @@ class SinglePhotonGeneration(Scan, Experiment):
 
     @override
     def exp_sequences(self):
+        """Register Doppler cooling before photon generation attempts."""
         self.register_sequence(DopplerCooling(self))
 
     @override
     def exp_parameters(self):
+        """Register attempt/block counts, pulse durations, and DDS defaults."""
         self.register_scan_parameter('dummy_scan_param', 1, '', 1, 1, 1)
 
         self.pm.register_dds_defaults('dds_866', on_gui=True)
@@ -49,6 +53,12 @@ class SinglePhotonGeneration(Scan, Experiment):
 
     @kernel
     def sequence(self, idx_scan_value, scan_value, idx_shot):
+        """
+        Run one photon-generation block.
+
+        Returns:
+            int: Placeholder result value of zero.
+        """
         self.core.reset()
         self.core.break_realtime()
 

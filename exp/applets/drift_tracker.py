@@ -8,11 +8,13 @@ and B-field drift data as the backing datasets change.
 
 from PyQt5 import QtGui
 from PyQt5.QtWidgets import QMainWindow
-import matplotlib.gridspec as gridspec
 from matplotlib.backends.backend_qt5agg import FigureCanvas
 from matplotlib.backends.backend_qt5agg import (
     NavigationToolbar2QT as NavigationToolbar)
 from matplotlib.figure import Figure
+import matplotlib.gridspec as gridspec
+
+__author__ = 'Elia Perego, You-Wei Cheah'
 
 
 class DriftTracker(QMainWindow):

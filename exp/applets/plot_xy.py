@@ -11,6 +11,8 @@ import pyqtgraph
 import PyQt5
 import numpy as np
 
+__author__ = 'Elia Perego, You-Wei Cheah'
+
 
 class SimpleApplet(parent.SimpleApplet):
     """

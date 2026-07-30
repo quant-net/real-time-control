@@ -12,10 +12,13 @@ __author__ = 'Elia Perego, You-Wei Cheah'
 
 
 class RamseyScanWaitTime(Scan, Experiment):
+    """Schedule Ramsey scans while sweeping the Ramsey wait time."""
+
     enable_line_triggering = True
 
     @override
     def exp_parameters(self):
+        """Register wait-time scan and fixed Ramsey pulse parameters."""
         self.register_scan_parameter('wait_time',
                                      0, 'ms', 0, 100.e-3, 100)
         self.pm.register_parameter('pi_time',
@@ -24,6 +27,7 @@ class RamseyScanWaitTime(Scan, Experiment):
 
     @override
     def exp_prepare(self):
+        """Initialize fitter, dataset model, and plot metadata."""
         self.sinusoid_fitter = SinusoidFit()
         self.root.n_dataseries = 1
 
@@ -49,6 +53,12 @@ class RamseyScanWaitTime(Scan, Experiment):
         self.register_dataset(self.exp_model)
 
     def initialize_exp_params_dict(self):
+        """
+        Collect registered shared sequence parameters for scheduled Ramsey runs.
+
+        Returns:
+            dict: Parameter arguments copied from the parameter database cache.
+        """
         param_dict = {}
         for k, v in self.pm.db._registered_params.items():
             if k.startswith(('DC_', 'SR_', 'SP_', 'IS_', 'TF_', 'OP_')):
@@ -56,6 +66,7 @@ class RamseyScanWaitTime(Scan, Experiment):
         return param_dict
 
     def run(self):
+        """Schedule one Ramsey scan for each wait time and fit the resulting fringe."""
         # Sequence details
         _file = 'experiments/ramsey.py'
         _class_name = 'Ramsey'

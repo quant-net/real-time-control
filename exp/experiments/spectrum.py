@@ -15,17 +15,20 @@ __author__ = 'Elia Perego, You-Wei Cheah'
 
 
 class Spectrum(Scan, Experiment):
+    """Scan 729 nm detuning around a carrier or sideband transition."""
 
     # enable_line_triggering = True
 
     @override
     def exp_sequences(self):
+        """Register state preparation, Rabi excitation, and readout steps."""
         self.register_sequence(StateReadout(self))
         self.register_sequence(StatePreparation(self))
         self.register_sequence(RabiExcitation(self))
 
     @override
     def exp_parameters(self):
+        """Register detuning scan and fixed 729 nm excitation parameters."""
         self.register_scan_parameter('detuning', 0, 'kHz', -15.e3, 15.e3, 31)
 
         self.pm.register_parameter('order', NumberValue(0, type='int', precision=0, scale=1, step=1))
@@ -38,6 +41,7 @@ class Spectrum(Scan, Experiment):
 
     @override
     def exp_prepare(self):
+        """Configure plot metadata and RabiExcitation parameters."""
         # Plot setup
         self.x_label = 'Frequency detuning'
         self.x_units = 'kHz'
@@ -52,6 +56,12 @@ class Spectrum(Scan, Experiment):
 
     @kernel
     def sequence(self, idx_scan_value, scan_value, idx_shot):
+        """
+        Run one spectrum shot at the current detuning.
+
+        Returns:
+            int: PMT counts from StateReadout.
+        """
         self.RabiExcitation.freq_729_shift = scan_value
         self.StatePreparation.sequence()
 
@@ -59,6 +69,7 @@ class Spectrum(Scan, Experiment):
         return self.StateReadout.sequence(idx_scan_value, scan_value, idx_shot)
 
     def run_after_scan(self):
+        """Write completed spectrum data to a dated CSV file."""
         # Get experiment data
         x = self.get_dataset(f'{self.name}.plots.x', archive=False)
         y = self.get_dataset(f'{self.name}.plots.y', archive=False).ravel()

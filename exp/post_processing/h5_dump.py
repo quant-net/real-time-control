@@ -1,3 +1,11 @@
+"""
+HDF5 experiment result export utility.
+
+This module reads ARTIQ HDF5 result files, extracts scan values, per-point
+results, raw counts, experiment metadata, and run timestamps, then writes CSV
+files into a configured experiment-results directory.
+"""
+
 from configparser import ConfigParser
 from datetime import datetime as dt
 from pathlib import Path
@@ -7,14 +15,41 @@ import h5py
 import numpy as np
 import json
 
+__author__ = 'You-Wei Cheah, Elia Perego'
+
 
 class H5FileParser:
+    """
+    Parser for exporting ARTIQ HDF5 experiment datasets to CSV.
+
+    H5FileParser loads the experiment results root directory from config.txt,
+    creates a dated output folder for each run, and writes separate CSV files
+    for scan results and raw readouts.
+    """
+
     def __init__(self):
+        """
+        Initialize parser configuration.
+
+        Side effects:
+            Reads config.txt and stores the configured experiment results root
+            folder in self.exp_folder_path.
+        """
         self.exp_results_section = 'EXP_RESULTS'
         self.folder_config_key = 'ROOT_FOLDER'
         self._get_config_params()
 
     def _get_config_params(self):
+        """
+        Load export directory settings from config.txt.
+
+        The config file is expected two directories above the current working
+        directory and must contain an EXP_RESULTS section with a ROOT_FOLDER
+        entry.
+
+        Raises:
+            Exception: If config.txt is missing or ROOT_FOLDER cannot be read.
+        """
         config_parser = ConfigParser()
         config_file_path = Path(Path.cwd().parent.parent / 'config.txt')
 
@@ -37,8 +72,16 @@ class H5FileParser:
 
     def create_exp_directory(self, *sub_directories: list):
         """
-        Create nested directories.
-        :param directories: Variable number of directory names
+        Create an experiment output directory under the configured root.
+
+        Args:
+            *sub_directories: Directory names appended to self.exp_folder_path.
+
+        Returns:
+            Path: Full path to the created directory.
+
+        Side effects:
+            Creates the directory and any missing parents.
         """
         full_path = Path(self.exp_folder_path)
         for sub_directory in sub_directories:
@@ -47,6 +90,21 @@ class H5FileParser:
         return full_path
 
     def convert_h5datasets_to_csv(self, filename):
+        """
+        Export scan results and readouts from an ARTIQ HDF5 file.
+
+        Args:
+            filename (str|Path): HDF5 file to inspect.
+
+        Expected datasets:
+            *.stats.counts: Raw per-shot count data.
+            *.stats.scan_values: Scan x values.
+            *.stats.results: Processed scan result arrays.
+
+        Side effects:
+            Creates an output folder named by run date, experiment class, and
+            start time. Writes scan_results.csv and readouts.csv into it.
+        """
         with h5py.File(filename, 'r') as hf:
             # Keys are: ['archive', 'artiq_version', 'datasets', 'expid',
             #            'rid', 'run_time', 'start_time']
@@ -89,6 +147,7 @@ class H5FileParser:
 
 
 if __name__ == '__main__':
+    # Run the HDF5-to-CSV exporter from the command line.
     parser = argparse.ArgumentParser(
         prog='H5 file inspector')
     parser.add_argument('filename')

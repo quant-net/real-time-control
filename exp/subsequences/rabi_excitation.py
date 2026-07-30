@@ -11,12 +11,27 @@ __author__ = 'Elia Perego, You-Wei Cheah'
 
 
 class RabiExcitation(ExperimentInterface):
+    """
+    729 nm Rabi excitation subsequence.
+
+    RabiExcitation computes the requested carrier or sideband frequency using
+    the drift tracker and trap frequencies, configures the 729 nm DDS, and
+    emits a pulse with the selected duration, attenuation, and phase.
+    """
+
     @override
     def exp_devices(self):
+        """Register the 729 nm DDS channel."""
         self.dm.register_device('dds_729')
 
     @override
     def exp_parameters(self):
+        """
+        Register transition selection and 729 nm pulse parameters.
+
+        Parameters include pulse duration, carrier, sideband, sideband order,
+        frequency shift, phase, and fixed DDS defaults for the 729 nm channel.
+        """
         self.pm.register_parameter('duration', 0.)
         self.pm.register_parameter('carrier', Carrier.default_type)
         self.pm.register_parameter('sideband', '')
@@ -27,10 +42,18 @@ class RabiExcitation(ExperimentInterface):
 
     @override
     def exp_sequences(self):
+        """Register trap-frequency parameters used for sideband corrections."""
         self.register_sequence(TrapFrequencies(self))
 
     @override
     def exp_prepare(self):
+        """
+        Calculate and store the DDS frequency before the sequence runs.
+
+        Side effects:
+            Sets self.freq_729. If frequency calculation fails, logs the error
+            and deletes the scheduled experiment RID.
+        """
         try:
             self.set_729_freq()
             self.logger.warning(f'frequency correction {self.freq_729} '
@@ -41,6 +64,7 @@ class RabiExcitation(ExperimentInterface):
 
     @kernel
     def sequence(self):
+        """Pulse the 729 nm DDS with the configured frequency, phase, and power."""
         self.root.dds_729.set(self.freq_729+(.5*self.freq_729_shift),
                               phase=self.phase_729,
                               phase_mode=PHASE_MODE_ABSOLUTE)
@@ -79,6 +103,16 @@ class RabiExcitation(ExperimentInterface):
         return freq
 
     def set_729_freq(self):
+        """
+        Calculate and store the DDS frequency for the 729 nm drive.
+
+        Returns:
+            float: DDS frequency assigned to self.freq_729.
+
+        Raises:
+            RuntimeError: If calc_frequency() cannot resolve the selected
+            carrier or sideband.
+        """
         try:
             correction_freq_729 = self.calc_frequency()
         except Exception as e:
@@ -90,6 +124,15 @@ class RabiExcitation(ExperimentInterface):
 
     @staticmethod
     def register_729_carrier(pm, name=None, default=None):
+        """
+        Register a 729 nm carrier-selection parameter.
+
+        Args:
+            pm: ParameterManager used for registration.
+            name (str|None): Parameter name. Defaults to 'carrier'.
+            default (str|None): Default carrier label. Defaults to
+                Carrier.default_type.
+        """
         if not name:
             name = 'carrier'
         if not default:

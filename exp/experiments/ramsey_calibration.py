@@ -18,9 +18,11 @@ __author__ = 'Elia Perego, You-Wei Cheah'
 
 
 class RamseyCalibration(Scan, Experiment):
+    """Orchestrate repeated Ramsey and spectrum calibration runs."""
 
     @override
     def exp_parameters(self):
+        """Register scheduling, pulse, wait-time, attenuation, and detuning parameters."""
         self.register_scan_parameter('n_experiments', 0, '', 0, 1000, 1000)
         self.pm.register_parameter('pi_time',
                                    NumberValue(default=4.e-6, unit='us'))
@@ -33,6 +35,7 @@ class RamseyCalibration(Scan, Experiment):
 
     @override
     def exp_prepare(self):
+        """Create the calibration dataset and output naming metadata."""
         self.save_directory = '~/Documents'
         self.x_label = 'time'
         self.x_units = 'ms'
@@ -62,6 +65,12 @@ class RamseyCalibration(Scan, Experiment):
         self.register_dataset(self.exp_model)
 
     def initialize_exp_params_dict(self):
+        """
+        Collect registered shared sequence parameters for scheduled child experiments.
+
+        Returns:
+            dict: Parameter arguments copied from the parameter database cache.
+        """
         param_dict = {}
         for k, v in self.pm.db._registered_params.items():
             if k.startswith(('DC_', 'SR_', 'SP_', 'IS_', 'TF_', 'OP_')):
@@ -69,6 +78,8 @@ class RamseyCalibration(Scan, Experiment):
         return param_dict
 
     def run(self):
+        """
+        Schedule Ramsey and spectrum experiments and save calibration outputs."""
         # Sequence details
         _ramsey_exp_file = 'experiments/ramsey.py'
         _ramsey_class_name = 'Ramsey'
@@ -179,6 +190,7 @@ class RamseyCalibration(Scan, Experiment):
 
     @rpc(flags={'async'})
     def save_dataset(self, idx_scan_value, scan_value, result):
+        """Append one Ramsey calibration result to the main CSV file."""
         file_name = f'{self.start_time}_{self._name}.csv'
 
         file_path = os.path.join(self.save_directory, file_name)
@@ -190,6 +202,7 @@ class RamseyCalibration(Scan, Experiment):
 
     @rpc(flags={'async'})
     def save_spectrum_dataset(self, line, rid, x, y):
+        """Append one scheduled spectrum result to its line-specific CSV file."""
         file_name = f'{self.start_time}_spectrum_{line}.csv'
 
         file_path = os.path.join(self.save_directory, file_name)

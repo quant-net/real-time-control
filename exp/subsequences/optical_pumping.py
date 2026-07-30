@@ -8,8 +8,22 @@ __author__ = 'Elia Perego, You-Wei Cheah'
 
 
 class OpticalPumping(ExperimentInterface):
+    """
+    Optical pumping subsequence using 729 nm excitation and D-state repumping.
+
+    The sequence drives a configured 729 nm transition while simultaneously
+    applying 854/866 nm repump light to move population out of the D manifolds.
+    """
+
     @override
     def exp_parameters(self):
+        """
+        Register optical pumping transition, timing, and DDS parameters.
+
+        Registers the 729 nm carrier/sideband selection, the 729 nm
+        attenuation, the excitation and extra repump durations, and 854/866 nm
+        DDS defaults.
+        """
         self.pm.register_parameter('att_729', NumberValue(0, 'dB'))
         self.pm.register_dds_defaults('dds_866')
         self.pm.register_dds_defaults('dds_854')
@@ -26,11 +40,19 @@ class OpticalPumping(ExperimentInterface):
 
     @override
     def exp_sequences(self):
+        """Register the 729 nm Rabi excitation and D-state repump subsequences."""
         self.register_sequence(RabiExcitation(self))
         self.register_sequence(RepumpD(self))
 
     @override
     def exp_prepare(self):
+        """
+        Propagate registered parameters into child subsequences.
+
+        Configures RabiExcitation with the selected transition and pulse
+        settings, and configures RepumpD with the total repump duration and
+        854/866 nm DDS values.
+        """
         self.RabiExcitation.duration = self.duration
         self.RabiExcitation.carrier = self.carrier
         self.RabiExcitation.sideband = self.sideband
@@ -46,6 +68,7 @@ class OpticalPumping(ExperimentInterface):
 
     @kernel
     def sequence(self):
+        """Run 729 nm excitation and D-state repumping in parallel."""
         with parallel:
             self.RabiExcitation.sequence()
             self.RepumpD.sequence()

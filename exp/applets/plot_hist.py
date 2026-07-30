@@ -6,9 +6,11 @@ values. It supports dataset-provided plot titles, axis labels, and x-axis
 scaling through the ARTIQ TitleApplet wrapper.
 """
 
-# import PyQt5  # make sure pyqtgraph imports Qt5
 import pyqtgraph
 from artiq.applets.simple import TitleApplet
+import pyqtgraph
+
+__author__ = 'Elia Perego, You-Wei Cheah'
 
 
 class HistogramPlot(pyqtgraph.PlotWidget):
