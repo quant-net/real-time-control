@@ -44,8 +44,6 @@ class ExpDataCollectionHandler:
         year = ts.year
         zmonth = str(ts.month).zfill(date_zpadding)
         zday = str(ts.day).zfill(date_zpadding)
-        time = ts.strftime('%H%M%S')
-
 
         date_path = f'{year}/{zmonth}/{zday}'
         max_run = None
@@ -89,7 +87,7 @@ class ExpDataCollectionHandler:
         ts = dt.now()
         time = ts.strftime('%H%M%S')
         if filename is None:
-            fname = f'results_{time}_{modifier}.csv'
+            fname = f'results_{time}.csv'
         else:
             fname = filename
         if not fname.endswith('csv'):
@@ -101,8 +99,6 @@ class ExpDataCollectionHandler:
             writer.writerow(header)
             for row in data:
                 writer.writerow(row)
-
-
 
     def save_dataset(parent_path,
                      dataset_names: list, dataset_arrays: list,
@@ -130,7 +126,7 @@ class ExpDataCollectionHandler:
         time = ts.strftime('%H%M%S')
 
         if filename is None:
-            dataset_fname = f'results_{time}_{modifier}.txt'
+            dataset_fname = f'results_{time}.txt'
         else:
             dataset_fname = filename
 
@@ -143,8 +139,6 @@ class ExpDataCollectionHandler:
         with h5py.File(f'{full_path}.hdf5', 'w') as f:
             for name, array in zip(dataset_names, dataset_arrays):
                 f.create_dataset(name, data=array)
-
-
 
 
 class JsonH5Handler:
