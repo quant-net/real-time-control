@@ -11,6 +11,9 @@ The key features of this software include:
 
 ## ARTIQ dashboard on Linux/UNIX
 
+This software has been tested with ARTIQ 7 and ARTIQ 8. Initial development
+was performed using ARTIQ 7.
+
 Run the dashboard scripts from the `exp` directory so that the relative
 `experiments/` path is resolved correctly:
 
