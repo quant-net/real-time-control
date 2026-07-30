@@ -54,7 +54,7 @@ class JsonH5Handler:
         except Exception as e:
             raise e
 
-    def file_handler(self, filename):
+    def get_file_handler(self, filename):
         """
         Dispatch conversion based on file extension.
 
@@ -80,4 +80,4 @@ if __name__ == '__main__':
     parser.add_argument('filename')
     args = parser.parse_args()
 
-    JsonH5Handler().file_handler(args.filename)
+    JsonH5Handler().get_file_handler(args.filename)

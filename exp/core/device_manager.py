@@ -107,6 +107,8 @@ class DeviceManager:
         # Checks device validity, and create the attribute
         # (eg "self.urukul0_ch0") if it doesn't exist yet.
         if not self._setattr_device(dev_key):
+            self.logger.warning(
+                f'Invalid device: {dev_key}. Sequence name mapping: {name}')
             return
 
         # Register the device in the dict _device_by_class
@@ -131,7 +133,6 @@ class DeviceManager:
             present. Logs a warning for invalid devices.
         """
         if not self.check_valid_device(dev_key):
-            self.logger.warning(f'invalid device {dev_key}')
             return False
         if not hasattr(self._sequencer, dev_key):
             self._sequencer.setattr_device(dev_key)
