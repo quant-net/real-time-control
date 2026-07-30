@@ -8,7 +8,6 @@ scaling through the ARTIQ TitleApplet wrapper.
 
 import pyqtgraph
 from artiq.applets.simple import TitleApplet
-import pyqtgraph
 
 __author__ = 'Elia Perego, You-Wei Cheah'
 
