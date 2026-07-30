@@ -4,7 +4,7 @@ from artiq.language.units import s, ns
 import numpy as np
 import time
 import datetime as dt
-from sequences.utils import create_parent_path, save_csv, save_dataset
+from utils.file_utils import ExpDataCollectionHandler
 
 __author__ = 'You-Wei Cheah, Swapnil Patel'
 
@@ -13,6 +13,7 @@ class FeedForwardSequenceDetection(EnvExperiment):
 
     def build(self):
         self.g_start_time = dt.datetime.now()
+        self.data_collection_handler = ExpDataCollectionHandler
         self.ttl_ins = ["ttl0", "ttl1", "ttl2", "ttl3"]
         self.ttl_outs = ["ttl7", "ttl8", "ttl13"]
         devices = ["core", *self.ttl_ins, *self.ttl_outs]
@@ -89,19 +90,21 @@ class FeedForwardSequenceDetection(EnvExperiment):
         a_start_time = dt.datetime.now()
         print(dt.datetime.now() - self.g_start_time)
 
-        save_path = create_parent_path()
+        save_path = self.data_collection_handler.create_parent_path()
         measurements = []
         for d_name in self.datasets:
             measurements.append(self.get_dataset(d_name).copy())
 
-        save_csv(save_path, data_cols,
-                 ['trigger_ts', 'detect_ts', 'click_ch'],
-                 'ff_timestamps')
+        self.data_collection_handler.save_csv(
+            save_path, data_cols,
+            ['trigger_ts', 'detect_ts', 'click_ch'],
+            'ff_timestamps')
 
-        save_dataset(save_path,
-                     self.datasets,
-                     measurements,
-                     'ff_timestamps')
+        self.data_collection_handler.save_dataset(
+            save_path,
+            self.datasets,
+            measurements,
+            'ff_timestamps')
 
         print(f'File saved to: {save_path} ')
         print('Analyze time:', (dt.datetime.now() - a_start_time))
@@ -135,7 +138,7 @@ class FeedForwardSequenceDetection(EnvExperiment):
         margin = 5000  # 4000
         half_us = 100  # 100
 
-        ch_idx_events = [0] * self.max_events
+        ch_idx_events = [-1] * self.max_events
         click_ts_events = [0.0] * self.max_events
         trigger_ts_events = [0.0] * self.max_events
         print('Waiting...')
