@@ -1,4 +1,4 @@
-from datasets.model import Model
+from datasets.scan_framework.model import Model
 import numpy as np
 from artiq.language.core import portable
 
