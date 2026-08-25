@@ -34,3 +34,15 @@ cd exp
 > **Note:** `terminate_dashboard.sh` force-stops all processes whose command
 > contains `artiq` for the current user. Save any work and make sure no other
 > ARTIQ sessions need to remain running before executing it.
+
+## License
+
+QuantNet Real-time Control is Copyright (c) 2026, The Regents of the
+University of California, through Lawrence Berkeley National Laboratory, and
+the University of California, Berkeley. Except where otherwise noted, it is
+distributed under the terms in the [LICENSE](LICENSE) file.
+
+The files in [`exp/datasets/scan_framework`](exp/datasets/scan_framework) are
+derived from the NIST ARTIQ Scan Framework and are licensed under
+LGPL-3.0-only. See the included [license notice](exp/datasets/scan_framework/LICENSE.md)
+for details.
