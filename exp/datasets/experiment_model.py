@@ -1,4 +1,4 @@
-from datasets.model import Model
+from datasets.scan_framework.model import Model
 from datasets.hist_model import HistModel
 from datasets.fit_model import FitModel
 import logging

@@ -1,4 +1,4 @@
-from datasets.model import Model
+from datasets.scan_framework.model import Model
 from math import ceil, floor
 
 import core.analysis.fit as fit_module

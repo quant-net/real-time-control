@@ -1,5 +1,5 @@
 from core.analysis.SD_transitions import SDTransitions
-from datasets.model import Model
+from datasets.scan_framework.model import Model
 import numpy as np
 
 __author__ = 'Elia Perego, You-Wei Cheah'
